@@ -14,11 +14,15 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"스프링 구동 과정을 따라가며 빌드 시간 줄이기","description":"java -jar부터 톰캣이 뜨기까지 스프링이 하는 일을 정리하고, 누크 빌드 54초를 쪼개 본 결과. 반복 빌드는 13초가 됐지만 전체 검증 빌드는 줄지 않았다.","datePublished":"2026-08-17","author":{"@type":"Person","name":"이지원"},"url":"https://jiwonlee42.github.io/dev-blog/p/spring-startup-build-time/","keywords":"누크, Spring Boot, Gradle"}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>스프링 구동 과정을 따라가며 빌드 시간 줄이기 | jiwon.log</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/wanteddev/wanted-sans@v1.0.3/packages/wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@latest/dist/galmuri.css">
 <link href="https://fonts.googleapis.com/css2?family=Doto:wght@700;900&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=13">
 <style>
 .progress{position:fixed;z-index:50;left:0;top:0;height:2px;width:0;background:var(--mint);box-shadow:0 0 10px var(--mint)}
 .banner{position:relative;height:340px;overflow:hidden;border-bottom:1px solid var(--line)}
@@ -278,7 +282,7 @@ org.gradle.configuration-cache=true  # 빌드 설정을 해석한 결과를 재�
 
 <script>window.POST_ID="spring-startup-build-time"</script>
 <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
-<script src="posts.js?v=mxvvmbzw"></script>
+<script src="posts.js?v=mxvvq587"></script>
 <script src="data.js?v=5"></script>
 <script src="counter.js?v=1"></script>
 <script>

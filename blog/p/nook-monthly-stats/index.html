@@ -14,11 +14,15 @@
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"누크 홈 월별 통계: 날짜 함수 제거와 Redis ZSet 캐싱","description":"홈 화면 월별 독서 통계가 매번 GROUP BY로 집계되던 구조를 인덱스와 Redis ZSet으로 바꾸고, k6로 네 가지 방식을 비교했다.","datePublished":"2026-07-09","author":{"@type":"Person","name":"이지원"},"url":"https://jiwonlee42.github.io/dev-blog/p/nook-monthly-stats/","keywords":"누크, Redis, 인덱스, k6"}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>누크 홈 월별 통계: 날짜 함수 제거와 Redis ZSet 캐싱 | jiwon.log</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/wanteddev/wanted-sans@v1.0.3/packages/wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@latest/dist/galmuri.css">
 <link href="https://fonts.googleapis.com/css2?family=Doto:wght@700;900&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=13">
 <style>
 .progress{position:fixed;z-index:50;left:0;top:0;height:2px;width:0;background:var(--mint);box-shadow:0 0 10px var(--mint)}
 .banner{position:relative;height:340px;overflow:hidden;border-bottom:1px solid var(--line)}
@@ -204,7 +208,7 @@ max: 103ms   → 24ms
 
 <script>window.POST_ID="nook-monthly-stats"</script>
 <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
-<script src="posts.js?v=mxvvmbzw"></script>
+<script src="posts.js?v=mxvvq587"></script>
 <script src="data.js?v=5"></script>
 <script src="counter.js?v=1"></script>
 <script>
