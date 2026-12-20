@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>jiwon.log</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/wanteddev/wanted-sans@v1.0.3/packages/wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@latest/dist/galmuri.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Doto:wght@700;900&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=11">
+</head>
+<body>
+
+<header class="pill" aria-label="사이트">
+  <a class="brand" href="index.html"><span class="glyph" aria-hidden="true"></span>jiwon.log</a>
+  <nav><a href="#feed">글</a><a href="#city" data-open="trouble">트러블슈팅</a><a href="#" data-info>소개</a><a class="ext" href="https://jiwonlee42.github.io/portfolio_web/" target="_blank" rel="noopener">포트폴리오</a><a class="ext" href="https://github.com/JiwonLee42" target="_blank" rel="noopener">GitHub</a><a class="ext" href="https://velog.io/@jayaione_ele" target="_blank" rel="noopener">Velog</a></nav>
+  <button class="menu" id="infoOpen" type="button" aria-label="내 소개 열기">INFO</button>
+</header>
+
+<!-- ============ CITY ============ -->
+<section class="city" id="city" aria-label="카테고리 도시">
+  <canvas id="cv" aria-hidden="true"></canvas>
+  <div class="scan" aria-hidden="true"></div>
+  <div id="signs"></div>
+  <div id="alerts"></div>
+
+  <div class="hero-copy">
+    <div class="hero-title">
+      <p class="visits" id="visits" hidden><span class="dot" aria-hidden="true"></span><span>오늘 <b id="vToday">0</b></span><span>전체 방문자 <b id="vTotal">0</b></span></p>
+      <h1 aria-label="JIWONLEE DEVELOPER.">JIWONLEE<br>DEVELOPER.</h1>
+    </div>
+    <div class="hero-side">
+      <p>이지원의 기술 블로그입니다. 백엔드를 중심으로 AI, FastAPI, Android, React까지 다루며, 풀스택과 AX 개발자를 지향합니다.</p>
+      <a class="cta" href="https://jiwonlee42.github.io/portfolio_web/" target="_blank" rel="noopener"><span class="cta-ico" aria-hidden="true"></span><span class="cta-txt">포트폴리오 보기<small>새 탭에서 열려요</small></span></a>
+      <p class="socials"><a href="https://github.com/JiwonLee42" target="_blank" rel="noopener">GitHub</a><a href="https://velog.io/@jayaione_ele" target="_blank" rel="noopener">Velog</a></p>
+    </div>
+  </div>
+  <p class="city-hint" id="hint"><span class="blink" aria-hidden="true"></span>건물을 눌러 카테고리 열기</p>
+
+  <aside class="info-hub" id="infoHub" aria-hidden="true" aria-labelledby="infoTitle">
+    <button class="info-close" id="infoClose" type="button" aria-label="소개 닫기">닫기 <kbd>esc</kbd></button>
+    <p class="path">~/about/jiwon</p>
+    <h2 id="infoTitle">이지원<span>.</span></h2>
+    <p class="info-lede">백엔드를 중심으로 AI, FastAPI, Android, React까지 다루며 풀스택과 AX 개발자를 지향합니다.</p>
+    <div class="info-grid">
+      <div><b>FOCUS</b><p>Spring Boot · JPA · Redis<br>AI · FastAPI · Android · React</p></div>
+      <div><b>STUDY</b><p>프로젝트에서 부딪힌 문제와<br>공부한 내용을 여기 직접 씁니다.</p></div>
+    </div>
+    <div class="info-links"><a href="https://github.com/JiwonLee42" target="_blank" rel="noopener">GitHub ↗</a><a href="https://velog.io/@jayaione_ele" target="_blank" rel="noopener">Velog ↗</a></div>
+  </aside>
+
+
+  <aside class="panel" id="panel" aria-hidden="true" aria-labelledby="pTitle">
+    <i class="cross tl"></i><i class="cross tr"></i><i class="cross bl"></i><i class="cross br"></i>
+    <button class="close" id="pClose" type="button" aria-label="닫기">닫기 <kbd>esc</kbd></button>
+    <p class="path" id="pPath"></p>
+    <h2 id="pTitle"></h2>
+    <p class="pdesc" id="pDesc"></p>
+    <ol class="plist" id="pList"></ol>
+    <a class="pmore" id="pMore" href="#feed">이 구역 글만 아래에서 보기</a>
+  </aside>
+</section>
+
+<!-- ============ RECENT ============ -->
+<section class="recent wrap" id="recent">
+  <div class="feed-head"><div><p class="section-kicker">Recent</p><h2 class="px">LOGS</h2></div><span class="section-note">latest 4</span></div>
+  <ol class="recent-grid" id="recentRows"></ol>
+  <button class="more-button" id="moreRecent" type="button">전체 글 더보기 <span>↗</span></button>
+</section>
+
+<!-- ============ FEED ============ -->
+<main class="feed wrap" id="feed">
+  <div class="feed-head">
+    <div><p class="section-kicker">By topic</p><h2 class="px">CATEGORIES</h2></div>
+    <div class="tabs-wrap"><div class="tabs" role="tablist" id="tabs"></div><button class="category-more" id="categoryMore" type="button">더보기 ↗</button></div>
+  </div>
+  <ol class="rows" id="rows"></ol>
+  <button class="more-button category-post-more" id="categoryPostMore" type="button">글 더보기 <span>↗</span></button>
+</main>
+
+<!-- ============ INTERVIEW ============ -->
+<section class="qa wrap" id="interview">
+  <div class="feed-head"><div><p class="section-kicker">Interview</p><h2 class="px">면접 질문 정리</h2></div><span class="section-note" id="qaCount"></span></div>
+  <ol class="qa-grid" id="qaGrid"></ol>
+</section>
+
+<footer class="foot wrap">
+  <p class="wordmark px">jiwon.log</p>
+  <div class="foot-links"><a href="https://jiwonlee42.github.io/portfolio_web/" target="_blank" rel="noopener">포트폴리오</a><a href="https://github.com/JiwonLee42" target="_blank" rel="noopener">GitHub</a><a href="https://velog.io/@jayaione_ele" target="_blank" rel="noopener">Velog</a><a href="#">RSS</a></div>
+</footer>
+
+<script src="posts.js?v=mxvul1y5"></script>
+<script src="data.js?v=5"></script>
+<script src="city.js?v=6"></script>
+<script src="counter.js?v=1"></script>
+<script>
+Counter.visit().then(function(v){
+  document.getElementById('vToday').textContent=Counter.fmt(v.today);
+  document.getElementById('vTotal').textContent=Counter.fmt(v.total);
+  document.getElementById('visits').hidden=false;
+}).catch(function(){});
+</script>
+<script>
+/* ---------- feed ---------- */
+const rowsEl=document.getElementById('rows'),tabsEl=document.getElementById('tabs');
+const all=CATS.flatMap(c=>c.posts.map(p=>({...p,cat:c}))).sort((a,b)=>b.date.localeCompare(a.date));
+const recentRows=document.getElementById('recentRows'),moreRecent=document.getElementById('moreRecent');
+function postCard(p,cls=''){return `<li class="${cls}"><a class="row" href="post.html?p=${encodeURIComponent(p.id)}"><span class="cat">~/${p.cat.slug}</span><time>${p.date}</time><span class="t"><b>${p.title}</b><small>${p.sum}</small></span><span class="rt" aria-hidden="true">→</span></a></li>`}
+recentRows.innerHTML=all.slice(0,4).map(p=>postCard(p)).join('');
+moreRecent.addEventListener('click',()=>{moreRecent.classList.toggle('on');recentRows.classList.toggle('expanded');const expanded=recentRows.classList.contains('expanded');moreRecent.innerHTML=expanded?'최근 글 접기 <span>↥</span>':'전체 글 더보기 <span>↗</span>';recentRows.innerHTML=(expanded?all:all.slice(0,4)).map(p=>postCard(p)).join('')});
+const categoryMore=document.getElementById('categoryMore');
+const categoryPostMore=document.getElementById('categoryPostMore');
+let categoriesExpanded=false;
+let categoryPostsExpanded=false;
+function renderTabs(){const visible=CATS.filter(c=>c.posts.length).slice(0,categoriesExpanded?CATS.length:6);tabsEl.innerHTML=`<button role="tab" aria-selected="true" data-c="all">전체</button>`+visible.map(c=>`<button role="tab" aria-selected="false" data-c="${c.id}">${c.name}</button>`).join('');categoryMore.hidden=CATS.filter(c=>c.posts.length).length<=6;categoryMore.textContent=categoriesExpanded?'접기 ↥':'더보기 ↗'}
+renderTabs();
+categoryMore.addEventListener('click',()=>{categoriesExpanded=!categoriesExpanded;renderTabs()});
+function renderRows(f){const posts=all.filter(p=>f==='all'||p.cat.id===f),visible=categoryPostsExpanded?posts:posts.slice(0,6);rowsEl.innerHTML=posts.length?visible.map(p=>postCard(p)).join(''):'<li class="empty-state">글이 없습니다.</li>';categoryPostMore.hidden=posts.length<=6;categoryPostMore.innerHTML=categoryPostsExpanded?'글 접기 <span>↥</span>':'글 더보기 <span>↗</span>'}
+function setTab(f){categoryPostsExpanded=false;tabsEl.querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.c===f));renderRows(f)}
+categoryPostMore.addEventListener('click',()=>{categoryPostsExpanded=!categoryPostsExpanded;const active=tabsEl.querySelector('[aria-selected="true"]');renderRows(active?.dataset.c||'all')});
+tabsEl.addEventListener('click',e=>{const b=e.target.closest('button');if(b)setTab(b.dataset.c)});
+setTab('all');
+
+/* ---------- interview ---------- */
+(()=>{const qs=POSTS.filter(p=>p.cat==='interview'),grid=document.getElementById('qaGrid');let total=0;
+grid.innerHTML=qs.map(p=>`<li><a href="post.html?p=${encodeURIComponent(p.id)}"><b>${p.title}</b><span class="qa-n" data-n="${p.id}"></span><ul class="qa-pre" data-q="${p.id}"></ul></a></li>`).join('');
+qs.forEach(p=>fetch(`posts/${encodeURIComponent(p.id)}.md`).then(r=>r.text()).then(md=>{const q=[...md.matchAll(/<summary>([\s\S]*?)<\/summary>/g)].map(m=>m[1].trim());total+=q.length;
+  grid.querySelector(`[data-n="${p.id}"]`).textContent=`질문 ${q.length}개`;
+  const esc=t=>t.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+  grid.querySelector(`[data-q="${p.id}"]`).innerHTML=q.slice(0,3).map(t=>`<li>${esc(t)}</li>`).join('');
+  document.getElementById('qaCount').textContent=`${total} questions`}).catch(()=>{}));
+})();
+window.filterFeed=id=>{setTab(id);document.getElementById('feed').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})};
+
+</script>
+<script>
+const infoHub=document.getElementById('infoHub'),infoOpen=document.getElementById('infoOpen'),infoClose=document.getElementById('infoClose');
+function toggleInfo(on){infoHub.classList.toggle('on',on);infoHub.setAttribute('aria-hidden',String(!on));if(on)infoClose.focus();else infoOpen.focus()}
+infoOpen.addEventListener('click',()=>toggleInfo(true));document.querySelector('[data-info]').addEventListener('click',e=>{e.preventDefault();toggleInfo(true)});infoClose.addEventListener('click',()=>toggleInfo(false));
+addEventListener('keydown',e=>{if(e.key==='Escape'&&infoHub.classList.contains('on'))toggleInfo(false)});
+</script>
+</body>
+</html>

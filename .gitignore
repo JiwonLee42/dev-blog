@@ -1,0 +1,7 @@
+# 개인 메모와 예전 Velog 연동 파일은 올리지 않는다
+candidates/
+obsidian-*.md
+sync.mjs
+blog/velog-data.js
+.DS_Store
+node_modules/
