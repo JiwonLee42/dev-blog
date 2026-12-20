@@ -140,6 +140,9 @@ if (!CHECK) {
   for (const p of outPosts) fs.writeFileSync(path.join(OUT, `${p.id}.md`), p.md);
   for (const [out, src] of images) fs.copyFileSync(src, path.join(IMG, out));
   fs.writeFileSync(path.join(BLOG, 'posts.js'), manifest);
+  // 다른 사이트(포트폴리오)가 읽어 가는 글 목록
+  fs.writeFileSync(path.join(BLOG, 'posts.json'), JSON.stringify(outPosts.map(p => ({ id: p.id, cat: p.cat, catName: CAT_INFO[p.cat][1],
+    date: p.date, title: p.title, sum: p.sum || summarize(p.md), tags: p.tags, url: SITE + postUrl(p.id) }))) + '\n');
   const html = ['index.html', 'post.html'].map(f => path.join(BLOG, f));
   const v = Date.now().toString(36);
   for (const f of html) fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace(/posts\.js\?v=[\w]+/g, `posts.js?v=${v}`));
