@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<base href="../../">
+<meta name="description" content="UMC 4주차 시니어 미션 진행합니다. 하나의 트랜잭션에서 여러 엔티티를 처리하는 비즈니스 로직 작성예) Member가 탈퇴할 경우 관련된 모든 데이터를 삭제하는 API 구현@Transactiona">
+<link rel="canonical" href="https://jiwonlee42.github.io/dev-blog/p/transaction-concurrency/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="jiwon.log">
+<meta property="og:title" content="트랜잭션 &amp; 동시성 이슈 처리">
+<meta property="og:description" content="UMC 4주차 시니어 미션 진행합니다. 하나의 트랜잭션에서 여러 엔티티를 처리하는 비즈니스 로직 작성예) Member가 탈퇴할 경우 관련된 모든 데이터를 삭제하는 API 구현@Transactiona">
+<meta property="og:url" content="https://jiwonlee42.github.io/dev-blog/p/transaction-concurrency/">
+<meta property="article:published_time" content="2025-11-19">
+<meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"트랜잭션 & 동시성 이슈 처리","description":"UMC 4주차 시니어 미션 진행합니다. 하나의 트랜잭션에서 여러 엔티티를 처리하는 비즈니스 로직 작성예) Member가 탈퇴할 경우 관련된 모든 데이터를 삭제하는 API 구현@Transactiona","datePublished":"2025-11-19","author":{"@type":"Person","name":"이지원"},"url":"https://jiwonlee42.github.io/dev-blog/p/transaction-concurrency/","keywords":""}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>트랜잭션 &amp; 동시성 이슈 처리 | jiwon.log</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/wanteddev/wanted-sans@v1.0.3/packages/wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@latest/dist/galmuri.css">
+<link href="https://fonts.googleapis.com/css2?family=Doto:wght@700;900&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=12">
+<style>
+.progress{position:fixed;z-index:50;left:0;top:0;height:2px;width:0;background:var(--mint);box-shadow:0 0 10px var(--mint)}
+.banner{position:relative;height:340px;overflow:hidden;border-bottom:1px solid var(--line)}
+.banner canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.banner .scan{z-index:1}
+.post-head{position:relative;z-index:2;max-width:1200px;margin:0 auto;padding:0 32px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:36px}
+.crumb{font-family:var(--mono);font-size:13px;color:var(--mint);margin-bottom:14px}
+.crumb a{text-decoration:none;color:var(--mute)}.crumb a:hover{color:var(--mint)}
+.post-head h1{font-weight:600;font-size:clamp(34px,4.6vw,60px);line-height:1.15;letter-spacing:-.035em;color:var(--mint-pale);max-width:16em;text-shadow:0 2px 30px rgba(11,26,29,.9)}
+.meta{margin-top:16px;font-size:14px;color:var(--text);opacity:.75;display:flex;gap:18px;flex-wrap:wrap}
+.layout{max-width:1200px;margin:0 auto;padding:64px 32px 120px;display:grid;grid-template-columns:220px minmax(0,1fr);gap:72px}
+.toc{position:sticky;top:96px;align-self:start;font-size:14px}
+.toc p{font-family:var(--px);color:var(--mute);margin-bottom:12px;font-size:13px}
+.toc ol{list-style:none;border-left:1px solid var(--line)}
+.toc a{display:block;padding:6px 0 6px 14px;margin-left:-1px;border-left:1px solid transparent;text-decoration:none;color:var(--mute);line-height:1.45}
+.toc a:hover{color:var(--text)}
+.toc a.on{color:var(--mint);border-left-color:var(--mint)}
+article{max-width:68ch;font-size:18px;line-height:1.85;color:#d9eee2}
+article h2{font-family:var(--px);font-weight:400;font-size:26px;color:var(--mint);margin:64px 0 18px;line-height:1.3;scroll-margin-top:100px}
+article h2:first-child{margin-top:0}
+article h3{font-family:var(--px);font-weight:400;font-size:21px;color:var(--mint-pale);margin:42px 0 14px;line-height:1.35}
+article p{margin:0 0 22px}
+article ul,article ol{margin:0 0 26px;padding-left:26px}article li{padding-left:6px;margin:6px 0}article li::marker{color:var(--mint)}article blockquote{margin:28px 0;padding:14px 20px;border-left:2px solid var(--mint);background:rgba(94,255,136,.05);color:var(--mint-pale)}article hr{border:0;border-top:1px solid var(--line);margin:38px 0}
+article strong{color:var(--mint-pale);font-weight:650}
+article code{font-family:var(--mono);font-size:.86em;background:rgba(94,255,136,.08);color:var(--mint-pale);padding:2px 6px;border-radius:4px}
+article h4{font-size:18px;font-weight:650;color:var(--mint-pale);margin:30px 0 10px}
+article a{color:var(--mint);text-underline-offset:3px}
+article img{display:block;max-width:100%;height:auto;margin:28px auto;border:1px solid var(--line);border-radius:6px;background:#fff}
+article hr{border:0;border-top:1px dashed var(--line);margin:40px 0}
+article table{width:100%;border-collapse:collapse;margin:26px 0 30px;font-size:15px;line-height:1.6;display:block;overflow-x:auto}
+article th,article td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
+article th{background:rgba(94,255,136,.08);color:var(--mint-pale);font-weight:600;white-space:nowrap}
+article details{margin:0 0 12px;border:1px solid var(--line);border-radius:8px;background:rgba(17,37,41,.55)}
+article details[open]{border-color:rgba(94,255,136,.45)}
+article summary{cursor:pointer;list-style:none;padding:16px 48px 16px 20px;position:relative;font-weight:600;color:var(--mint-pale);line-height:1.55}
+article summary::-webkit-details-marker{display:none}
+article summary::after{content:"+";position:absolute;right:20px;top:14px;font-family:var(--mono);font-size:20px;color:var(--mint)}
+article details[open] summary::after{content:"−"}
+article summary:focus-visible{outline:2px solid var(--mint);outline-offset:-2px}
+article details>*:not(summary){margin-left:20px;margin-right:20px}
+article details>hr{margin:0 20px 18px;border-top-style:solid}
+article details>hr:last-of-type{display:none}
+article details>:last-child{margin-bottom:20px}
+pre:not([data-label]){padding-top:20px}
+.post-state{font-family:var(--mono);color:var(--mute)}
+.tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:56px;padding-top:24px;border-top:1px solid var(--line)}
+.tags span{font-family:var(--mono);font-size:12.5px;color:var(--mint);border:1px solid rgba(94,255,136,.35);border-radius:999px;padding:3px 10px}
+.lede{font-size:21px;line-height:1.7;color:var(--mint-pale);margin-bottom:40px}
+pre{position:relative;margin:28px 0 30px;background:#08151a;border:1px solid var(--line);border-radius:8px;padding:44px 22px 20px;overflow-x:auto;font-family:var(--mono);font-size:14px;line-height:1.75;color:#bfe3cf}
+pre::before{content:attr(data-label);position:absolute;top:12px;left:22px;font-size:11.5px;color:var(--mute)}
+pre code{background:none;padding:0;font-size:inherit;color:inherit}
+.k{color:#5eff88}.s{color:#ffd28a}.c{color:#5f7d78}.n{color:#8fd3ff}
+pre.log .e{color:#ff8a7d}pre.log .w{color:#ffd28a}pre.log .i{color:#5eff88}
+pre.log{border-color:rgba(255,77,61,.45)}
+.note{margin:32px 0;padding:20px 22px;border:1px solid rgba(94,255,136,.3);background:rgba(94,255,136,.05);position:relative}
+.note b{display:block;font-family:var(--px);font-weight:400;color:var(--mint);font-size:14px;margin-bottom:6px}
+.note p{margin:0;font-size:16px}
+.cross-wrap .cross{z-index:1}
+.next{max-width:1200px;margin:0 auto;padding:0 32px 120px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.next a{display:block;padding:26px;border:1px solid var(--line);text-decoration:none;transition:border-color .2s}
+.next a:hover{border-color:var(--mint)}
+.next span{font-family:var(--mono);font-size:12px;color:var(--mute)}
+.next b{display:block;font-size:20px;font-weight:600;color:var(--mint-pale);margin-top:8px;letter-spacing:-.02em}
+.next a:last-child{text-align:right}
+@media(max-width:900px){.layout{grid-template-columns:1fr;gap:20px;padding-top:40px}.toc{position:static}.next{grid-template-columns:1fr}.next a:last-child{text-align:left}.banner{height:300px}.post-head{padding:0 20px 28px}}
+</style>
+</head>
+<body>
+<div class="progress" id="prog"></div>
+<header class="pill" aria-label="사이트">
+  <a class="brand" href="index.html"><span class="glyph" aria-hidden="true"></span>jiwon.log</a>
+  <nav><a href="index.html#feed">글</a><a href="index.html#city">도시</a><a class="ext" href="https://jiwonlee42.github.io/portfolio_web/" target="_blank" rel="noopener">포트폴리오</a><a class="ext" href="https://github.com/JiwonLee42" target="_blank" rel="noopener">GitHub</a><a class="ext" href="https://velog.io/@jayaione_ele" target="_blank" rel="noopener">Velog</a></nav>
+</header>
+
+<div class="banner">
+  <canvas id="bn" aria-hidden="true"></canvas><div class="scan" aria-hidden="true"></div>
+  <div class="post-head">
+    <p class="crumb"><a href="index.html#city">~/city</a><span id="crumbCat">/spring</span></p>
+    <h1 id="pt">트랜잭션 &amp; 동시성 이슈 처리</h1>
+    <p class="meta" id="meta"><span>2025년 11월 19일</span><span>스프링</span><span>읽는 데 3분</span></p>
+  </div>
+</div>
+
+<div class="layout">
+  <nav class="toc" aria-label="목차"><p>목차</p><ol id="toc"></ol></nav>
+  <article id="art"><p>UMC 4주차 시니어 미션 진행합니다. </p>
+<h3><strong>2️⃣ 트랜잭션 &amp; 동시성 이슈 처리</strong></h3>
+<p><strong>하나의 트랜잭션에서 여러 엔티티를 처리하는 비즈니스 로직 작성</strong></p>
+<ul>
+<li>예) <code>Member</code>가 탈퇴할 경우 <strong>관련된 모든 데이터를 삭제하는 API</strong> 구현</li>
+<li><code>@Transactional</code>을 적용하고, <code>@Modifying</code>을 활용하여 <strong>Batch Delete 쿼리 최적화</strong></li>
+<li><strong>동시성 문제가 발생할 수 있는 시나리오</strong>를 고민하고 해결책 적용<ul>
+<li>예) 같은 회원이 동시에 같은 <code>Store</code>를 찜하려고 할 때 중복이 발생하지 않도록 <code>@Lock</code> 사용</li>
+<li>다양한 락킹 전략에 대해 공부해보고, 이를 정리하기</li>
+</ul>
+</li>
+</ul>
+<ol>
+<li><code>Member</code>가 탈퇴할 경우 <strong>관련된 모든 데이터를 삭제하는 API</strong> 구현</li>
+</ol>
+<p>Controller</p>
+<pre><code class="language-java">    @DeleteMapping(&quot;/me&quot;)
+    @Operation(summary = &quot;회원 탈퇴&quot;,
+            description = &quot;로그인한 본인 계정을 탈퇴 처리합니다. 계정 정보는 30일 후에 자동 삭제됩니다.&quot;)
+    public ApiResponse&lt;String&gt; withdrawMe(@AuthenticationPrincipal CustomUserDetails userDetails) {
+        String msg = userService.withdrawUser(userDetails.getUser());
+        return ApiResponse.onSuccess(msg,SuccessCode.OK);
+    }
+</code></pre>
+<p>Repository</p>
+<p>기존 구현 방식은 다음과 같다. 30일이 지나면 삭제되도록 구현을 해놓은 상태인데, <code>@Modifying</code> 을 사용해서 구현했다. </p>
+<pre><code class="language-java">    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query(&quot;delete from User u &quot; +
+            &quot;where u.deletedAt is not null &quot; +
+            &quot;and   u.deletedAt &lt;= :threshold &quot; +
+            &quot;and   u.status = umc.nook.users.domain.Status.INACTIVE&quot;)
+    int hardDeleteUsersOlderThan(@Param(&quot;threshold&quot;) LocalDateTime threshold);
+</code></pre>
+<ul>
+<li><p><code>clearAutomatically = true</code> : 해당 옵션은, 쿼리 실행 후에 1차 캐시를 비운다. 즉 DELETE 쿼리를 반영하고 나서 entityManager.clear()를 자동으로 호출한다. 즉 메모리가 초기화된다.</p>
+<p>  유저1을 조회하는 레포지토리 메서드를 실행 → 메모리에 캐싱되어서 유저1 정보가 아직 남아있다.</p>
+<p>  해당 메서드 실행 → 캐시를 비움</p>
+<p>  유저1을 조회하는 메서드를 다시 실행 → 아무 값도 반환되지 않는다. </p>
+<p>  → userId가 1 인 사용자를 삭제하고 싶을 때, 먼저 해당 사용자가 존재하는지 조회를 해야 한다. 사용자를 조회하고, 삭제하면 캐시가 남아있으면 안되기 때문에, 데이터 수정 뒤에 바로 적용되고자 할 때 사용하는 옵션이다. </p>
+</li>
+<li><p><code>flushAutomatically = true</code> : DELETE 쿼리 실행 전에, pending 변경사항을 DB에 먼저 반영한다. 즉 먼저 자동으로 UPDATE 쿼리가 실행되고, 그 다음에 DELETE를 실행한다.</p>
+</li>
+</ul>
+<p>두 옵션 다 사용하면 ?</p>
+<ul>
+<li>flush() : pending 변경사항을 DB에 반영한다.</li>
+<li>user delete 쿼리를 실행한다.</li>
+<li>clear() : 1차 캐시를 비운다.</li>
+</ul>
+<p>→ 변경사항이 있으면 반영하고, 삭제 후에 메모리를 초기화하도록 한다. </p>
+<p><strong>동시성 문제가 발생할 수 있는 시나리오를 고민하고 해결책 적용</strong></p>
+<p>요구사항 : 통화 기능을 구현하면서, 통화 종료 시에 메모리에서 관리되는 통화 세션을 동시에 접근하지 않도록 해야 한다. 즉 사용자가 여러 브라우저에서 접근하는 경우에는 통화를 한쪽에서만 관리하도록 설정해야 한다.</p>
+<ol>
+<li>StartCall, EndCall 메서드에서 synchronized 를 사용했다.</li>
+</ol>
+<pre><code class="language-java">    public synchronized void endCall(String userId) {
+        CallSession session = activeCalls.get(userId);
+        if (session == null) {
+            log.warn(&quot;[CallManager-endCall] FAILED: No session found for userId={}&quot;, userId);
+            return;
+        }
+
+        String callerId = session.getCallerId();
+        String receiverId = session.getReceiverId();
+        Status statusBeforeEnd = session.getCurrentStatus();
+
+        session.markEnded();
+        activeCalls.remove(callerId);
+        activeCalls.remove(receiverId);
+
+        log.info(&quot;[CallManager-endCall] SESSION REMOVED: caller={}, receiver={}, lastStatus={}, endTime={}&quot;,
+                callerId, receiverId, statusBeforeEnd, LocalDateTime.now());
+        log.info(&quot;[CallManager-endCall] ACTIVE SESSIONS NOW: {}&quot;, activeCalls.size());
+    }
+</code></pre>
+<ol>
+<li><p><code>ReentrantLock</code> 사용 : 자바 메모리 락</p>
+<p> CallManger 클래스 안에 존재하는 메서드들이다. 메모리에서 통화 정보를 관리하기 때문에, 메모리에서 스레드를 직접 제어하고자 해서 사용했다. </p>
+<ol>
+<li><code>lock.lock();</code>  : 락을 획득 </li>
+<li>try 블록은 임계 영역으로, 해당 코드를 실행하는 동안 lockd이 걸려있는 것이다. 종료 후에 finally 블록으로 진입하면, unlock()을 해준다.</li>
+</ol>
+<pre><code class="language-java"> private final ReentrantLock lock = new ReentrantLock();
+ public void markConnected() {
+            lock.lock(); // 락을 획득 
+            try {
+                if (this.connectedTime != null) {
+                    log.warn(&quot;[CallSession-markConnected] Already connected at {}, ignoring duplicate call&quot;,
+                            this.connectedTime);
+                    return;
+                }
+                this.connectedTime = LocalDateTime.now();
+                Status oldStatus = this.currentStatus;
+                this.currentStatus = Status.IN_CALL;
+                cancelTimeout();
+                log.info(&quot;[CallSession-markConnected] CONNECTED: caller={}, receiver={}, connectedTime={}, status: {} -&gt; {}&quot;,
+                        callerId, receiverId, this.connectedTime, oldStatus, Status.IN_CALL);
+            } finally {
+                lock.unlock();
+            }
+        }
+
+        public void markTimedOut() {
+            lock.lock();
+            try {
+                this.wasTimedOut = true;
+                Status oldStatus = this.currentStatus;
+                this.currentStatus = Status.MISSED;
+                log.warn(&quot;[CallSession-markTimedOut] TIMED OUT after {}s: caller={}, receiver={}, status: {} -&gt; {}&quot;,
+                        CALL_TIMEOUT_SECONDS, callerId, receiverId, oldStatus, Status.MISSED);
+            } finally {
+                lock.unlock();
+            }
+        }
+
+        public void markRejected() {
+            lock.lock();
+            try {
+                this.wasRejected = true;
+                Status oldStatus = this.currentStatus;
+                this.currentStatus = Status.REJECTED;
+                log.info(&quot;[CallSession-markRejected] REJECTED: caller={}, receiver={}, status: {} -&gt; {}&quot;,
+                        callerId, receiverId, oldStatus, Status.REJECTED);
+            } finally {
+                lock.unlock();
+            }
+        }
+
+        public void markCancelled() {
+            lock.lock();
+            try {
+                this.wasCancelled = true;
+                Status oldStatus = this.currentStatus;
+                this.currentStatus = Status.CANCELLED;
+                log.info(&quot;[CallSession-markCancelled] CANCELLED: caller={}, receiver={}, status: {} -&gt; {}&quot;,
+                        callerId, receiverId, oldStatus, Status.CANCELLED);
+            } finally {
+                lock.unlock();
+            }
+        }
+
+        public void markEnded() {
+            lock.lock();
+            try {
+                Status oldStatus = this.currentStatus;
+                this.currentStatus = Status.ENDED;
+                log.info(&quot;[CallSession-markEnded] ENDED: caller={}, receiver={}, status: {} -&gt; {}&quot;,
+                        callerId, receiverId, oldStatus, Status.ENDED);
+            } finally {
+                lock.unlock();
+            }
+        }
+</code></pre>
+</li>
+</ol>
+<p><strong>다른 락킹 전략 종류</strong></p>
+<ol>
+<li><p>Pessimistic Write Lock (비관적 락)</p>
+<p> 조회 시에 보통 사용하는 락으로, 행을 잠그고, 다른 스레드의 진입을 차단한다. </p>
+<p> 사용 방법</p>
+<pre><code class="language-java">        @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query(&quot;SELECT w FROM Wishlist w WHERE w.user.id = :userId AND w.store.id = :storeId&quot;)
+    Optional&lt;Wishlist&gt; findByUserAndStoreWithWriteLock(
+            @Param(&quot;userId&quot;) Long userId,
+            @Param(&quot;storeId&quot;) Long storeId);
+</code></pre>
+<p> 가게 찜 리스트를 조회하려고 할 때, 이 시점에 조회쿼리를 다른 스레드에서 실행하려는 접근이 있더라도 막아준다. 다음과 같은 SQL문이 실행된다. </p>
+<p> 장점: 충돌이 없고, 순서가 보장된다. </p>
+<p> 단점 : 스레드2는 스레드1의 조회 쿼리가 끝날때까지 대기하기 때문에 성능이 저하되거나 데드락 상황이 발생할 수 있다. </p>
+<pre><code class="language-sql">-- 스레드1
+SELECT w.* FROM wishlist w 
+WHERE w.user_id = 1 AND w.store_id = 100 
+FOR UPDATE;  -- 해당 행을 LOCK
+
+-- 스레드2
+SELECT w.* FROM wishlist w 
+WHERE w.user_id = 1 AND w.store_id = 100 
+FOR UPDATE;  -- 대기 중
+
+-- 스레드1 커밋
+COMMIT;
+
+-- 스레드2 획득 → 계속 진행
+</code></pre>
+</li>
+<li><p>Pessimistic Read Lock (비관적 읽기 락)</p>
+<p> 쓰기 중에 읽기를 하지 못하도록 하는 락이다. 읽기가 많고, 쓰기 충돌이 적을 때 사용한다. </p>
+</li>
+<li><p>Optimistic Lock (낙관적 락) </p>
+<p> 충돌 시에만 처리하는 락이다. 엔티티 코드에서 보통 사용한다. wishlist 엔티티에 다음 코드를 추가하면, </p>
+<p> WishList 를 save하는 작업 실생 시, version이 자동으로 증가한다. 만약 다른 스레드에서 먼저 저장할 경우, 이 버전 필드가 충돌하기 때문에 저장되지 못하도록 <code>OptimisticLockingFailureException</code> 을 던진다.</p>
+</li>
+</ol>
+</article>
+</div>
+
+<nav class="next" aria-label="다른 글" id="pn"></nav>
+
+<footer class="foot wrap">
+  <p class="wordmark px">jiwon.log</p>
+  <div class="foot-links"><a href="https://jiwonlee42.github.io/portfolio_web/" target="_blank" rel="noopener">포트폴리오</a><a href="https://github.com/JiwonLee42" target="_blank" rel="noopener">GitHub</a><a href="https://velog.io/@jayaione_ele" target="_blank" rel="noopener">Velog</a></div>
+</footer>
+
+<script>window.POST_ID="transaction-concurrency"</script>
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script src="posts.js?v=mxvuvswq"></script>
+<script src="data.js?v=5"></script>
+<script src="counter.js?v=1"></script>
+<script>
+(async()=>{
+  const q=new URLSearchParams(location.search).get('p');
+  // 예전 주소(?p= 쿼리)로 들어오면 글별 페이지로 옮긴다
+  if(!window.POST_ID&&q&&POSTS.some(p=>p.id===q)){location.replace(`p/${encodeURIComponent(q)}/`+location.hash);return}
+  const id=window.POST_ID||q||POSTS[0].id;
+  const i=POSTS.findIndex(p=>p.id===id),post=POSTS[i],art=document.getElementById('art');
+  if(!post){document.getElementById('pt').textContent='글을 찾을 수 없어요';art.innerHTML='<p class="post-state">주소를 확인하거나 <a href="index.html#feed">글 목록</a>으로 돌아가 주세요.</p>';return}
+  const cat=CATS.find(c=>c.id===post.cat)||INTERVIEW;
+  document.title=`${post.title} | jiwon.log`;
+  document.getElementById('crumbCat').textContent='/'+cat.slug;
+  document.getElementById('pt').textContent=post.title;
+  let md;
+  try{const r=await fetch(`posts/${encodeURIComponent(post.id)}.md`);if(!r.ok)throw 0;md=await r.text()}
+  catch{art.innerHTML=`<p class="post-state">posts/${post.id}.md 파일을 읽지 못했어요.</p>`;return}
+  const words=md.replace(/```[\s\S]*?```/g,'').replace(/\s+/g,'').length;
+  const [y,m,d]=post.date.split('-').map(Number);
+  document.getElementById('meta').innerHTML=`<span>${y}년 ${m}월 ${d}일</span><span>${cat.name}</span><span>읽는 데 ${Math.max(1,Math.round(words/500))}분</span>`;
+  Counter.visit().catch(function(){});
+  Counter.view(post.id).then(function(n){const v=document.createElement('span');v.className='views';v.textContent='조회 '+Counter.fmt(n);document.getElementById('meta').appendChild(v)}).catch(function(){});
+  art.innerHTML=marked.parse(md,{gfm:true,breaks:true});
+  art.querySelectorAll('a[href]').forEach(a=>{if(/^https?:/.test(a.getAttribute('href'))){a.target='_blank';a.rel='noopener'}});
+  art.querySelectorAll('img').forEach(im=>{im.loading='lazy';im.referrerPolicy='no-referrer'});
+  if(post.tags&&post.tags.length)art.insertAdjacentHTML('beforeend',`<div class="tags">${post.tags.map(t=>`<span>#${t}</span>`).join('')}</div>`);
+  art.querySelectorAll('a[href^="#"]').forEach(a=>a.setAttribute('href',location.pathname+a.getAttribute('href')));
+  const hs=[...art.querySelectorAll('h2')];hs.forEach((h,k)=>h.id='s'+(k+1));
+  const toc=document.getElementById('toc');
+  if(!hs.length)toc.parentElement.hidden=true;
+  toc.innerHTML=hs.map(h=>`<li><a href="${location.pathname}#${h.id}">${h.textContent}</a></li>`).join('');
+  const links=[...toc.querySelectorAll('a')],prog=document.getElementById('prog');
+  addEventListener('scroll',()=>{const de=document.documentElement;prog.style.width=(de.scrollTop/(de.scrollHeight-de.clientHeight)*100)+'%';
+    let cur=0;hs.forEach((h,k)=>{if(h.getBoundingClientRect().top<140)cur=k});links.forEach((a,k)=>a.classList.toggle('on',k===cur))},{passive:true});
+  const same=POSTS.filter(q=>(q.cat==='interview')===(post.cat==='interview')),j=same.indexOf(post),older=same[j+1],newer=same[j-1],pn=document.getElementById('pn');
+  pn.innerHTML=(older?`<a href="p/${encodeURIComponent(older.id)}/"><span>이전 글</span><b>${older.title}</b></a>`:'<span></span>')+(newer?`<a href="p/${encodeURIComponent(newer.id)}/"><span>다음 글</span><b>${newer.title}</b></a>`:'');
+})();
+
+/* dithered banner: a slow log-rain over the incident building */
+(()=>{const cv=document.getElementById('bn'),c=cv.getContext('2d'),S=3;const o=document.createElement('canvas'),x=o.getContext('2d',{willReadFrequently:true});
+ const PAL=[[11,26,29],[20,58,51],[47,143,92],[94,255,136],[212,255,224]],B=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)/16);
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;let w,h,img,cols,R;
+ function size(){w=Math.ceil(cv.clientWidth/S);h=Math.ceil(cv.clientHeight/S);cv.width=o.width=w;cv.height=o.height=h;img=c.createImageData(w,h);
+   cols=Array.from({length:Math.ceil(w/4)},()=>({y:Math.random()*h,s:.2+Math.random()*.6,l:6+Math.random()*30}))}
+ size();addEventListener('resize',size);
+ function f(t){const gr=x.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#050505');gr.addColorStop(1,'#1a1a1a');x.fillStyle=gr;x.fillRect(0,0,w,h);
+   cols.forEach((k,i)=>{if(!reduce)k.y+=k.s;if(k.y-k.l>h)k.y=0;for(let j=0;j<k.l;j++){const v=Math.max(0,1-j/k.l)*120;x.fillStyle=`rgb(${v},${v},${v})`;if(Math.random()>.35)x.fillRect(i*4,k.y-j*3,2,2)}});
+   // building silhouette on the right
+   const bx=w*.68,bw=w*.14,by=h*.25;x.fillStyle='#2a2a2a';x.fillRect(bx,by,bw,h-by);x.fillRect(bx+bw/2,by-18,1,18);
+   for(let yy=by+5;yy<h;yy+=4)for(let xx=bx+2;xx<bx+bw-2;xx+=3){const on=((xx*7+yy*13)%11)<4;x.fillStyle=on?'#a0a0a0':'#3a3a3a';x.fillRect(xx,yy,2,2)}
+   const s=x.getImageData(0,0,w,h).data,d=img.data;
+   for(let y=0;y<h;y++)for(let X=0;X<w;X++){const i=(y*w+X)*4,v=s[i]/255*4;let b=v|0;if(v-b>B[((y&3)<<2)|(X&3)])b++;if(b>4)b=4;const p=PAL[b];d[i]=p[0];d[i+1]=p[1];d[i+2]=p[2];d[i+3]=255}
+   if(Math.sin(t/240)>-.4){const rx=Math.round(bx+bw*.3),ry=Math.round(by+h*.18);for(let a=0;a<3;a++)for(let b=0;b<4;b++){const i=((ry+a)*w+rx+b)*4;d[i]=255;d[i+1]=77;d[i+2]=61}}
+   c.putImageData(img,0,0);requestAnimationFrame(f)}
+ requestAnimationFrame(f)})();
+</script>
+</body>
+</html>

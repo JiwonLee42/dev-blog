@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/wanteddev/wanted-sans@v1.0.3/packages/wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@latest/dist/galmuri.css">
 <link href="https://fonts.googleapis.com/css2?family=Doto:wght@700;900&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=11">
+<link rel="stylesheet" href="style.css?v=12">
 <style>
 .progress{position:fixed;z-index:50;left:0;top:0;height:2px;width:0;background:var(--mint);box-shadow:0 0 10px var(--mint)}
 .banner{position:relative;height:340px;overflow:hidden;border-bottom:1px solid var(--line)}
@@ -100,16 +100,19 @@ pre.log{border-color:rgba(255,77,61,.45)}
 
 <footer class="foot wrap">
   <p class="wordmark px">jiwon.log</p>
-  <div class="foot-links"><a href="https://jiwonlee42.github.io/portfolio_web/" target="_blank" rel="noopener">포트폴리오</a><a href="https://github.com/JiwonLee42" target="_blank" rel="noopener">GitHub</a><a href="https://velog.io/@jayaione_ele" target="_blank" rel="noopener">Velog</a><a href="#">RSS</a></div>
+  <div class="foot-links"><a href="https://jiwonlee42.github.io/portfolio_web/" target="_blank" rel="noopener">포트폴리오</a><a href="https://github.com/JiwonLee42" target="_blank" rel="noopener">GitHub</a><a href="https://velog.io/@jayaione_ele" target="_blank" rel="noopener">Velog</a></div>
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
-<script src="posts.js?v=mxvul1y5"></script>
+<script src="posts.js?v=mxvuvswq"></script>
 <script src="data.js?v=5"></script>
 <script src="counter.js?v=1"></script>
 <script>
 (async()=>{
-  const id=new URLSearchParams(location.search).get('p')||POSTS[0].id;
+  const q=new URLSearchParams(location.search).get('p');
+  // 예전 주소(?p= 쿼리)로 들어오면 글별 페이지로 옮긴다
+  if(!window.POST_ID&&q&&POSTS.some(p=>p.id===q)){location.replace(`p/${encodeURIComponent(q)}/`+location.hash);return}
+  const id=window.POST_ID||q||POSTS[0].id;
   const i=POSTS.findIndex(p=>p.id===id),post=POSTS[i],art=document.getElementById('art');
   if(!post){document.getElementById('pt').textContent='글을 찾을 수 없어요';art.innerHTML='<p class="post-state">주소를 확인하거나 <a href="index.html#feed">글 목록</a>으로 돌아가 주세요.</p>';return}
   const cat=CATS.find(c=>c.id===post.cat)||INTERVIEW;
@@ -128,15 +131,16 @@ pre.log{border-color:rgba(255,77,61,.45)}
   art.querySelectorAll('a[href]').forEach(a=>{if(/^https?:/.test(a.getAttribute('href'))){a.target='_blank';a.rel='noopener'}});
   art.querySelectorAll('img').forEach(im=>{im.loading='lazy';im.referrerPolicy='no-referrer'});
   if(post.tags&&post.tags.length)art.insertAdjacentHTML('beforeend',`<div class="tags">${post.tags.map(t=>`<span>#${t}</span>`).join('')}</div>`);
+  art.querySelectorAll('a[href^="#"]').forEach(a=>a.setAttribute('href',location.pathname+a.getAttribute('href')));
   const hs=[...art.querySelectorAll('h2')];hs.forEach((h,k)=>h.id='s'+(k+1));
   const toc=document.getElementById('toc');
   if(!hs.length)toc.parentElement.hidden=true;
-  toc.innerHTML=hs.map(h=>`<li><a href="#${h.id}">${h.textContent}</a></li>`).join('');
+  toc.innerHTML=hs.map(h=>`<li><a href="${location.pathname}#${h.id}">${h.textContent}</a></li>`).join('');
   const links=[...toc.querySelectorAll('a')],prog=document.getElementById('prog');
   addEventListener('scroll',()=>{const de=document.documentElement;prog.style.width=(de.scrollTop/(de.scrollHeight-de.clientHeight)*100)+'%';
     let cur=0;hs.forEach((h,k)=>{if(h.getBoundingClientRect().top<140)cur=k});links.forEach((a,k)=>a.classList.toggle('on',k===cur))},{passive:true});
   const same=POSTS.filter(q=>(q.cat==='interview')===(post.cat==='interview')),j=same.indexOf(post),older=same[j+1],newer=same[j-1],pn=document.getElementById('pn');
-  pn.innerHTML=(older?`<a href="post.html?p=${encodeURIComponent(older.id)}"><span>이전 글</span><b>${older.title}</b></a>`:'<span></span>')+(newer?`<a href="post.html?p=${encodeURIComponent(newer.id)}"><span>다음 글</span><b>${newer.title}</b></a>`:'');
+  pn.innerHTML=(older?`<a href="p/${encodeURIComponent(older.id)}/"><span>이전 글</span><b>${older.title}</b></a>`:'<span></span>')+(newer?`<a href="p/${encodeURIComponent(newer.id)}/"><span>다음 글</span><b>${newer.title}</b></a>`:'');
 })();
 
 /* dithered banner: a slow log-rain over the incident building */

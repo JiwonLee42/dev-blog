@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<base href="../../">
+<meta name="description" content="SQL 게임이 있다고 해서, 특히 추리 게임이라는 게 흥미로워서 풀어봤다. SQLite 기반인데, 자주 사용한 MySQL이랑 유사해서 금방 풀었다. 전체 ERD가 주어지고, 그걸 보고 알아서 sql">
+<link rel="canonical" href="https://jiwonlee42.github.io/dev-blog/p/sql-murder-mystery/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="jiwon.log">
+<meta property="og:title" content="심심해서 하는 The SQL Murder Mystery 풀이">
+<meta property="og:description" content="SQL 게임이 있다고 해서, 특히 추리 게임이라는 게 흥미로워서 풀어봤다. SQLite 기반인데, 자주 사용한 MySQL이랑 유사해서 금방 풀었다. 전체 ERD가 주어지고, 그걸 보고 알아서 sql">
+<meta property="og:url" content="https://jiwonlee42.github.io/dev-blog/p/sql-murder-mystery/">
+<meta property="article:published_time" content="2026-05-16">
+<meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"심심해서 하는 The SQL Murder Mystery 풀이","description":"SQL 게임이 있다고 해서, 특히 추리 게임이라는 게 흥미로워서 풀어봤다. SQLite 기반인데, 자주 사용한 MySQL이랑 유사해서 금방 풀었다. 전체 ERD가 주어지고, 그걸 보고 알아서 sql","datePublished":"2026-05-16","author":{"@type":"Person","name":"이지원"},"url":"https://jiwonlee42.github.io/dev-blog/p/sql-murder-mystery/","keywords":""}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>심심해서 하는 The SQL Murder Mystery 풀이 | jiwon.log</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/wanteddev/wanted-sans@v1.0.3/packages/wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@latest/dist/galmuri.css">
+<link href="https://fonts.googleapis.com/css2?family=Doto:wght@700;900&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=12">
+<style>
+.progress{position:fixed;z-index:50;left:0;top:0;height:2px;width:0;background:var(--mint);box-shadow:0 0 10px var(--mint)}
+.banner{position:relative;height:340px;overflow:hidden;border-bottom:1px solid var(--line)}
+.banner canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.banner .scan{z-index:1}
+.post-head{position:relative;z-index:2;max-width:1200px;margin:0 auto;padding:0 32px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:36px}
+.crumb{font-family:var(--mono);font-size:13px;color:var(--mint);margin-bottom:14px}
+.crumb a{text-decoration:none;color:var(--mute)}.crumb a:hover{color:var(--mint)}
+.post-head h1{font-weight:600;font-size:clamp(34px,4.6vw,60px);line-height:1.15;letter-spacing:-.035em;color:var(--mint-pale);max-width:16em;text-shadow:0 2px 30px rgba(11,26,29,.9)}
+.meta{margin-top:16px;font-size:14px;color:var(--text);opacity:.75;display:flex;gap:18px;flex-wrap:wrap}
+.layout{max-width:1200px;margin:0 auto;padding:64px 32px 120px;display:grid;grid-template-columns:220px minmax(0,1fr);gap:72px}
+.toc{position:sticky;top:96px;align-self:start;font-size:14px}
+.toc p{font-family:var(--px);color:var(--mute);margin-bottom:12px;font-size:13px}
+.toc ol{list-style:none;border-left:1px solid var(--line)}
+.toc a{display:block;padding:6px 0 6px 14px;margin-left:-1px;border-left:1px solid transparent;text-decoration:none;color:var(--mute);line-height:1.45}
+.toc a:hover{color:var(--text)}
+.toc a.on{color:var(--mint);border-left-color:var(--mint)}
+article{max-width:68ch;font-size:18px;line-height:1.85;color:#d9eee2}
+article h2{font-family:var(--px);font-weight:400;font-size:26px;color:var(--mint);margin:64px 0 18px;line-height:1.3;scroll-margin-top:100px}
+article h2:first-child{margin-top:0}
+article h3{font-family:var(--px);font-weight:400;font-size:21px;color:var(--mint-pale);margin:42px 0 14px;line-height:1.35}
+article p{margin:0 0 22px}
+article ul,article ol{margin:0 0 26px;padding-left:26px}article li{padding-left:6px;margin:6px 0}article li::marker{color:var(--mint)}article blockquote{margin:28px 0;padding:14px 20px;border-left:2px solid var(--mint);background:rgba(94,255,136,.05);color:var(--mint-pale)}article hr{border:0;border-top:1px solid var(--line);margin:38px 0}
+article strong{color:var(--mint-pale);font-weight:650}
+article code{font-family:var(--mono);font-size:.86em;background:rgba(94,255,136,.08);color:var(--mint-pale);padding:2px 6px;border-radius:4px}
+article h4{font-size:18px;font-weight:650;color:var(--mint-pale);margin:30px 0 10px}
+article a{color:var(--mint);text-underline-offset:3px}
+article img{display:block;max-width:100%;height:auto;margin:28px auto;border:1px solid var(--line);border-radius:6px;background:#fff}
+article hr{border:0;border-top:1px dashed var(--line);margin:40px 0}
+article table{width:100%;border-collapse:collapse;margin:26px 0 30px;font-size:15px;line-height:1.6;display:block;overflow-x:auto}
+article th,article td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
+article th{background:rgba(94,255,136,.08);color:var(--mint-pale);font-weight:600;white-space:nowrap}
+article details{margin:0 0 12px;border:1px solid var(--line);border-radius:8px;background:rgba(17,37,41,.55)}
+article details[open]{border-color:rgba(94,255,136,.45)}
+article summary{cursor:pointer;list-style:none;padding:16px 48px 16px 20px;position:relative;font-weight:600;color:var(--mint-pale);line-height:1.55}
+article summary::-webkit-details-marker{display:none}
+article summary::after{content:"+";position:absolute;right:20px;top:14px;font-family:var(--mono);font-size:20px;color:var(--mint)}
+article details[open] summary::after{content:"−"}
+article summary:focus-visible{outline:2px solid var(--mint);outline-offset:-2px}
+article details>*:not(summary){margin-left:20px;margin-right:20px}
+article details>hr{margin:0 20px 18px;border-top-style:solid}
+article details>hr:last-of-type{display:none}
+article details>:last-child{margin-bottom:20px}
+pre:not([data-label]){padding-top:20px}
+.post-state{font-family:var(--mono);color:var(--mute)}
+.tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:56px;padding-top:24px;border-top:1px solid var(--line)}
+.tags span{font-family:var(--mono);font-size:12.5px;color:var(--mint);border:1px solid rgba(94,255,136,.35);border-radius:999px;padding:3px 10px}
+.lede{font-size:21px;line-height:1.7;color:var(--mint-pale);margin-bottom:40px}
+pre{position:relative;margin:28px 0 30px;background:#08151a;border:1px solid var(--line);border-radius:8px;padding:44px 22px 20px;overflow-x:auto;font-family:var(--mono);font-size:14px;line-height:1.75;color:#bfe3cf}
+pre::before{content:attr(data-label);position:absolute;top:12px;left:22px;font-size:11.5px;color:var(--mute)}
+pre code{background:none;padding:0;font-size:inherit;color:inherit}
+.k{color:#5eff88}.s{color:#ffd28a}.c{color:#5f7d78}.n{color:#8fd3ff}
+pre.log .e{color:#ff8a7d}pre.log .w{color:#ffd28a}pre.log .i{color:#5eff88}
+pre.log{border-color:rgba(255,77,61,.45)}
+.note{margin:32px 0;padding:20px 22px;border:1px solid rgba(94,255,136,.3);background:rgba(94,255,136,.05);position:relative}
+.note b{display:block;font-family:var(--px);font-weight:400;color:var(--mint);font-size:14px;margin-bottom:6px}
+.note p{margin:0;font-size:16px}
+.cross-wrap .cross{z-index:1}
+.next{max-width:1200px;margin:0 auto;padding:0 32px 120px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.next a{display:block;padding:26px;border:1px solid var(--line);text-decoration:none;transition:border-color .2s}
+.next a:hover{border-color:var(--mint)}
+.next span{font-family:var(--mono);font-size:12px;color:var(--mute)}
+.next b{display:block;font-size:20px;font-weight:600;color:var(--mint-pale);margin-top:8px;letter-spacing:-.02em}
+.next a:last-child{text-align:right}
+@media(max-width:900px){.layout{grid-template-columns:1fr;gap:20px;padding-top:40px}.toc{position:static}.next{grid-template-columns:1fr}.next a:last-child{text-align:left}.banner{height:300px}.post-head{padding:0 20px 28px}}
+</style>
+</head>
+<body>
+<div class="progress" id="prog"></div>
+<header class="pill" aria-label="사이트">
+  <a class="brand" href="index.html"><span class="glyph" aria-hidden="true"></span>jiwon.log</a>
+  <nav><a href="index.html#feed">글</a><a href="index.html#city">도시</a><a class="ext" href="https://jiwonlee42.github.io/portfolio_web/" target="_blank" rel="noopener">포트폴리오</a><a class="ext" href="https://github.com/JiwonLee42" target="_blank" rel="noopener">GitHub</a><a class="ext" href="https://velog.io/@jayaione_ele" target="_blank" rel="noopener">Velog</a></nav>
+</header>
+
+<div class="banner">
+  <canvas id="bn" aria-hidden="true"></canvas><div class="scan" aria-hidden="true"></div>
+  <div class="post-head">
+    <p class="crumb"><a href="index.html#city">~/city</a><span id="crumbCat">/db</span></p>
+    <h1 id="pt">심심해서 하는 The SQL Murder Mystery 풀이</h1>
+    <p class="meta" id="meta"><span>2026년 5월 16일</span><span>데이터베이스</span><span>읽는 데 6분</span></p>
+  </div>
+</div>
+
+<div class="layout">
+  <nav class="toc" aria-label="목차"><p>목차</p><ol id="toc"></ol></nav>
+  <article id="art"><p><img src="https://velog.velcdn.com/images/jayaione_ele/post/aa02ee3a-f6f6-4118-8178-d5d95b7d44a5/image.png" alt=""></p>
+<p><a href="https://mystery.knightlab.com/">문제 사이트</a></p>
+<p>SQL 게임이 있다고 해서, 특히 추리 게임이라는 게 흥미로워서 풀어봤다.<br>SQLite 기반인데, 자주 사용한 MySQL이랑 유사해서 금방 풀었다. </p>
+<p>전체 ERD가 주어지고, 그걸 보고 알아서 sql문을 작성해서 solution 테이블에 insert하고 최종 확인하는 그런 방식이다. </p>
+<p><img src="https://velog.velcdn.com/images/jayaione_ele/post/96517ba0-02c8-4a84-b3da-2ef22a9bfce6/image.png" alt=""></p>
+<p>ERD는 다음과 같이 주어진다. </p>
+<p><img src="https://velog.velcdn.com/images/jayaione_ele/post/08889654-cf42-49b2-b607-e7e49ffb643e/image.png" alt=""></p>
+<h2>사건 개요</h2>
+<p>2018년 1월 15일, <strong>SQL City</strong>에서 살인 사건이 발생했다. 단서는 한 줄도 주어지지 않고, 오직 SQL 쿼리만으로 범인을 추적해야 한다.</p>
+<h2>Step 1. 범죄 현장 보고서 조회</h2>
+<p>처음에 주어진게 날짜와 장소밖에 없어서, 먼저 리포트를 조회해보기로 했다. </p>
+<p>먼저 <code>crime_scene_report</code> 테이블에서 사건 당일, 해당 도시의 기록을 조회했다.</p>
+<pre><code class="language-sql">SELECT description 
+FROM crime_scene_report
+WHERE city LIKE &#39;%SQL City%&#39;
+  AND date = 20180115;
+</code></pre>
+<p>여기서 사건 유형(murder)과 목격자 단서를 확인했다.</p>
+<p>CCTV 분석 결과 목격자는 두 명:</p>
+<ul>
+<li><strong>첫 번째 목격자</strong>: <code>Northwestern Dr</code>의 마지막 집 거주자</li>
+<li><strong>두 번째 목격자</strong>: <code>Franklin Ave</code>에 사는 <strong>Annabel</strong></li>
+</ul>
+<h2>Step 2. Annabel의 진술 확보</h2>
+<p>이름 단서가 있는 Annabel부터. <code>person</code> 테이블에서 ID를 찾고 <code>interview</code> 테이블과 조인했다.</p>
+<pre><code class="language-sql">SELECT it.transcript
+FROM interview it
+JOIN person p ON p.id = it.person_id
+WHERE p.name LIKE &#39;%Annabel%&#39;;
+</code></pre>
+<p><strong>진술:</strong></p>
+<blockquote>
+<p>I saw the murder happen, and I recognized the killer from my gym when I was working out last week on January the 9th.<br><em>(살인이 일어나는 걸 봤고, 지난주 1월 9일에 운동하던 헬스장에서 범인을 알아봤어요.)</em></p>
+</blockquote>
+<p>→ 범인은 <strong>Get Fit Now Gym</strong> 회원이며, <strong>1월 9일</strong>에 헬스장에 있었다. </p>
+<h2>Step 3. 첫 번째 목격자의 진술</h2>
+<p>Northwestern Dr의 마지막 집 거주자도 같은 방식으로 인터뷰를 조회했다.</p>
+<p><strong>진술:</strong></p>
+<blockquote>
+<p>총소리가 들린 후 한 남자가 뛰쳐나오는 것을 봤다. <strong>&quot;Get Fit Now Gym&quot;</strong> 가방을 들고 있었고, 가방의 회원 번호는 **&quot;48Z&quot;**로 시작했다. 골드 회원만 그 가방을 사용한다. 그 남자는 번호판에 **&quot;H42W&quot;**가 포함된 차에 탔다.</p>
+</blockquote>
+<p>이제 결정적인 단서가 모두 모였다:</p>
+<table>
+<thead>
+<tr>
+<th>단서</th>
+<th>값</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>회원권 등급</td>
+<td>gold</td>
+</tr>
+<tr>
+<td>회원 번호 prefix</td>
+<td><code>48Z</code></td>
+</tr>
+<tr>
+<td>차량 번호판 포함</td>
+<td><code>H42W</code></td>
+</tr>
+<tr>
+<td>헬스장 방문일</td>
+<td>2018-01-09</td>
+</tr>
+</tbody></table>
+<h2>Step 4. 범인 특정</h2>
+<p>세 테이블을 조인해서 조건을 만족하는 사람을 찾았다.</p>
+<pre><code class="language-sql">SELECT p.id, p.name
+FROM get_fit_now_member gfm
+JOIN person p ON gfm.person_id = p.id
+JOIN drivers_license d ON p.license_id = d.id
+WHERE d.plate_number LIKE &#39;%H42W%&#39;
+  AND gfm.membership_status = &#39;gold&#39;;
+</code></pre>
+<p><code>get_fit_now_member</code> → <code>person</code> → <code>drivers_license</code>로 이어지는 조인 한 번으로 범인이 특정됐다.</p>
+<blockquote>
+<p>더 엄밀하게 가려면 <code>gfm.id LIKE &#39;48Z%&#39;</code> 조건과 <code>get_fit_now_check_in</code> 테이블에서 <code>check_in_date = 20180109</code> 까지 걸어주면 좋다. 단서를 다 활용해야 운에 의존하지 않는다. 그렇지만 이렇게 하고 풀기는 했다.. ^^ </p>
+</blockquote>
+<p><img src="https://velog.velcdn.com/images/jayaione_ele/post/a5578b47-537e-4899-bcae-3f08b7026a3c/image.png" alt=""></p>
+<p>이렇게 해서 범인 이름이 나왔다!</p>
+<p><img src="https://velog.velcdn.com/images/jayaione_ele/post/b1c8b957-1ab6-4e63-be91-1202e1a37b20/image.png" alt=""></p>
+<p>음.. 그런데 풀고 나니까 배후가 있단다. </p>
+<blockquote>
+<p>축하합니다, 범인을 찾았네요! 하지만 끝이 아닙니다... 도전할 준비가 됐다면, 범인의 인터뷰 기록을 조회해서 이 범죄의 진짜 흑막을 찾아보세요. SQL 실력에 자신 있다면, 이 마지막 단계를 쿼리 2개 이내로 완료해보세요. 새 용의자로 동일한 INSERT 문을 사용해 정답을 확인할 수 있습니다.</p>
+</blockquote>
+<h2>Step 5: 사건의 전말 찾기</h2>
+<p>일단 범인이 배후를 불었을 테니? 인터뷰 내용을 찾아봤다. </p>
+<pre><code class="language-sql">SELECT transcript
+FROM interview
+WHERE person_id = 67318;
+</code></pre>
+<blockquote>
+<p>돈 많은 여자한테 고용됐다. 이름은 모르지만 키는 약 5&#39;5&quot;(65인치) ~ 5&#39;7&quot;(67인치), 빨간 머리, 테슬라 모델 S를 몬다. 그 여자가 2017년 12월에 SQL Symphony Concert에 3번 참석했다는 건 안다.</p>
+</blockquote>
+<p>진짜 배후를 특정할 단서는 다음과 같다. </p>
+<table>
+<thead>
+<tr>
+<th>속성</th>
+<th>값</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>성별</td>
+<td>female</td>
+</tr>
+<tr>
+<td>키</td>
+<td>65 ~ 67 inch</td>
+</tr>
+<tr>
+<td>머리색</td>
+<td>red</td>
+</tr>
+<tr>
+<td>차량</td>
+<td>Tesla Model S</td>
+</tr>
+<tr>
+<td>참석 이벤트</td>
+<td>SQL Symphony Concert</td>
+</tr>
+<tr>
+<td>참석 시기</td>
+<td>2017년 12월, 총 3회</td>
+</tr>
+</tbody></table>
+<p>쿼리 1개로 해결하는 방법이 있다. </p>
+<ul>
+<li>외형 단서(키, 머리색, 성별, 차량)는 person + drivers_license 조인으로 거른다.</li>
+<li>콘서트 단서는 facebook_event_checkin에서 event_name = &#39;SQL Symphony Concert&#39;이고 date가 2017년 12월(20171201 ~ 20171231)인 row를 person_id로 GROUP BY해서 COUNT(*) = 3인 사람을 찾는다.</li>
+<li>수익은 income을 묶어서 order by로 높은 순서로 정렬한다. 돈이 많은 여자이기 때문이다.!</li>
+<li>income은 없는 사람도 있어서, 아니면 진범이 수익 테이블에 안나와 있을 수도 있어서 left 조인으로 했다. 없으면 null로 뜬다.</li>
+</ul>
+<pre><code class="language-sql">SELECT p.id, p.name, i.annual_income
+FROM person p
+JOIN drivers_license d ON p.license_id = d.id
+JOIN facebook_event_checkin fec ON fec.person_id = p.id
+LEFT JOIN income i ON i.ssn = p.ssn
+WHERE d.gender = &#39;female&#39;
+  AND d.hair_color = &#39;red&#39;
+  AND d.car_make = &#39;Tesla&#39;
+  AND d.car_model = &#39;Model S&#39;
+  AND d.height BETWEEN 65 AND 67
+  AND fec.event_name = &#39;SQL Symphony Concert&#39;
+  AND fec.date BETWEEN 20171201 AND 20171231
+GROUP BY p.id, p.name, i.annual_income
+HAVING COUNT(*) = 3
+ORDER BY i.annual_income DESC;
+</code></pre>
+<p>이렇게 최종 SQL문을 입력했더니 범인이 딱 나왔다. </p>
+<p><img src="https://velog.velcdn.com/images/jayaione_ele/post/75eefef3-1e79-4228-a3c3-832320f2600f/image.png" alt=""></p>
+<p>흑막까지 맞추니까 축하해줬다. </p>
+<p><img src="https://velog.velcdn.com/images/jayaione_ele/post/4c1096d1-8c9d-470e-adf2-c83cf9af73a4/image.png" alt=""></p>
+<h2>배운 점 , 후기</h2>
+<ul>
+<li><strong><code>LIKE &#39;%...%&#39;</code>는 텍스트 단서를 다룰 때 강력하다.</strong> 부분 일치 하나로 후보를 빠르게 좁힐 수 있다.</li>
+<li><strong>도메인 모델이 잘 잡혀 있으면 복잡한 조사도 결국 JOIN 몇 번이다.</strong> <code>person ↔ membership ↔ license</code>처럼 식별자 중심으로 연결돼 있으면 추적 경로가 한눈에 보인다.</li>
+<li>음.. SQL 코테 보는 것 같기도 하고, 재밌었다 .. ^^</li>
+</ul>
+</article>
+</div>
+
+<nav class="next" aria-label="다른 글" id="pn"></nav>
+
+<footer class="foot wrap">
+  <p class="wordmark px">jiwon.log</p>
+  <div class="foot-links"><a href="https://jiwonlee42.github.io/portfolio_web/" target="_blank" rel="noopener">포트폴리오</a><a href="https://github.com/JiwonLee42" target="_blank" rel="noopener">GitHub</a><a href="https://velog.io/@jayaione_ele" target="_blank" rel="noopener">Velog</a></div>
+</footer>
+
+<script>window.POST_ID="sql-murder-mystery"</script>
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script src="posts.js?v=mxvuvswq"></script>
+<script src="data.js?v=5"></script>
+<script src="counter.js?v=1"></script>
+<script>
+(async()=>{
+  const q=new URLSearchParams(location.search).get('p');
+  // 예전 주소(?p= 쿼리)로 들어오면 글별 페이지로 옮긴다
+  if(!window.POST_ID&&q&&POSTS.some(p=>p.id===q)){location.replace(`p/${encodeURIComponent(q)}/`+location.hash);return}
+  const id=window.POST_ID||q||POSTS[0].id;
+  const i=POSTS.findIndex(p=>p.id===id),post=POSTS[i],art=document.getElementById('art');
+  if(!post){document.getElementById('pt').textContent='글을 찾을 수 없어요';art.innerHTML='<p class="post-state">주소를 확인하거나 <a href="index.html#feed">글 목록</a>으로 돌아가 주세요.</p>';return}
+  const cat=CATS.find(c=>c.id===post.cat)||INTERVIEW;
+  document.title=`${post.title} | jiwon.log`;
+  document.getElementById('crumbCat').textContent='/'+cat.slug;
+  document.getElementById('pt').textContent=post.title;
+  let md;
+  try{const r=await fetch(`posts/${encodeURIComponent(post.id)}.md`);if(!r.ok)throw 0;md=await r.text()}
+  catch{art.innerHTML=`<p class="post-state">posts/${post.id}.md 파일을 읽지 못했어요.</p>`;return}
+  const words=md.replace(/```[\s\S]*?```/g,'').replace(/\s+/g,'').length;
+  const [y,m,d]=post.date.split('-').map(Number);
+  document.getElementById('meta').innerHTML=`<span>${y}년 ${m}월 ${d}일</span><span>${cat.name}</span><span>읽는 데 ${Math.max(1,Math.round(words/500))}분</span>`;
+  Counter.visit().catch(function(){});
+  Counter.view(post.id).then(function(n){const v=document.createElement('span');v.className='views';v.textContent='조회 '+Counter.fmt(n);document.getElementById('meta').appendChild(v)}).catch(function(){});
+  art.innerHTML=marked.parse(md,{gfm:true,breaks:true});
+  art.querySelectorAll('a[href]').forEach(a=>{if(/^https?:/.test(a.getAttribute('href'))){a.target='_blank';a.rel='noopener'}});
+  art.querySelectorAll('img').forEach(im=>{im.loading='lazy';im.referrerPolicy='no-referrer'});
+  if(post.tags&&post.tags.length)art.insertAdjacentHTML('beforeend',`<div class="tags">${post.tags.map(t=>`<span>#${t}</span>`).join('')}</div>`);
+  art.querySelectorAll('a[href^="#"]').forEach(a=>a.setAttribute('href',location.pathname+a.getAttribute('href')));
+  const hs=[...art.querySelectorAll('h2')];hs.forEach((h,k)=>h.id='s'+(k+1));
+  const toc=document.getElementById('toc');
+  if(!hs.length)toc.parentElement.hidden=true;
+  toc.innerHTML=hs.map(h=>`<li><a href="${location.pathname}#${h.id}">${h.textContent}</a></li>`).join('');
+  const links=[...toc.querySelectorAll('a')],prog=document.getElementById('prog');
+  addEventListener('scroll',()=>{const de=document.documentElement;prog.style.width=(de.scrollTop/(de.scrollHeight-de.clientHeight)*100)+'%';
+    let cur=0;hs.forEach((h,k)=>{if(h.getBoundingClientRect().top<140)cur=k});links.forEach((a,k)=>a.classList.toggle('on',k===cur))},{passive:true});
+  const same=POSTS.filter(q=>(q.cat==='interview')===(post.cat==='interview')),j=same.indexOf(post),older=same[j+1],newer=same[j-1],pn=document.getElementById('pn');
+  pn.innerHTML=(older?`<a href="p/${encodeURIComponent(older.id)}/"><span>이전 글</span><b>${older.title}</b></a>`:'<span></span>')+(newer?`<a href="p/${encodeURIComponent(newer.id)}/"><span>다음 글</span><b>${newer.title}</b></a>`:'');
+})();
+
+/* dithered banner: a slow log-rain over the incident building */
+(()=>{const cv=document.getElementById('bn'),c=cv.getContext('2d'),S=3;const o=document.createElement('canvas'),x=o.getContext('2d',{willReadFrequently:true});
+ const PAL=[[11,26,29],[20,58,51],[47,143,92],[94,255,136],[212,255,224]],B=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)/16);
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;let w,h,img,cols,R;
+ function size(){w=Math.ceil(cv.clientWidth/S);h=Math.ceil(cv.clientHeight/S);cv.width=o.width=w;cv.height=o.height=h;img=c.createImageData(w,h);
+   cols=Array.from({length:Math.ceil(w/4)},()=>({y:Math.random()*h,s:.2+Math.random()*.6,l:6+Math.random()*30}))}
+ size();addEventListener('resize',size);
+ function f(t){const gr=x.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#050505');gr.addColorStop(1,'#1a1a1a');x.fillStyle=gr;x.fillRect(0,0,w,h);
+   cols.forEach((k,i)=>{if(!reduce)k.y+=k.s;if(k.y-k.l>h)k.y=0;for(let j=0;j<k.l;j++){const v=Math.max(0,1-j/k.l)*120;x.fillStyle=`rgb(${v},${v},${v})`;if(Math.random()>.35)x.fillRect(i*4,k.y-j*3,2,2)}});
+   // building silhouette on the right
+   const bx=w*.68,bw=w*.14,by=h*.25;x.fillStyle='#2a2a2a';x.fillRect(bx,by,bw,h-by);x.fillRect(bx+bw/2,by-18,1,18);
+   for(let yy=by+5;yy<h;yy+=4)for(let xx=bx+2;xx<bx+bw-2;xx+=3){const on=((xx*7+yy*13)%11)<4;x.fillStyle=on?'#a0a0a0':'#3a3a3a';x.fillRect(xx,yy,2,2)}
+   const s=x.getImageData(0,0,w,h).data,d=img.data;
+   for(let y=0;y<h;y++)for(let X=0;X<w;X++){const i=(y*w+X)*4,v=s[i]/255*4;let b=v|0;if(v-b>B[((y&3)<<2)|(X&3)])b++;if(b>4)b=4;const p=PAL[b];d[i]=p[0];d[i+1]=p[1];d[i+2]=p[2];d[i+3]=255}
+   if(Math.sin(t/240)>-.4){const rx=Math.round(bx+bw*.3),ry=Math.round(by+h*.18);for(let a=0;a<3;a++)for(let b=0;b<4;b++){const i=((ry+a)*w+rx+b)*4;d[i]=255;d[i+1]=77;d[i+2]=61}}
+   c.putImageData(img,0,0);requestAnimationFrame(f)}
+ requestAnimationFrame(f)})();
+</script>
+</body>
+</html>

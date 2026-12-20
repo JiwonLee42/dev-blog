@@ -7,6 +7,7 @@
 // 이름이 _ 로 시작하는 폴더(_템플릿 등)는 건너뜀.
 import fs from 'node:fs';
 import path from 'node:path';
+import { marked } from 'marked'; // 없으면 dev-blog 폴더에서 npm install
 
 const VAULT = '/Users/ijiwon/Documents/memos';
 const SRC = path.join(VAULT, '블로그');
@@ -15,6 +16,11 @@ const OUT = path.join(BLOG, 'posts');
 const IMG = path.join(OUT, 'img');
 const CATS = ['network', 'cs', 'db', 'spring', 'lang', 'infra', 'trouble', 'interview'];
 const CHECK = process.argv.includes('--check');
+const SITE = 'https://jiwonlee42.github.io/dev-blog/';
+const PAGES = path.join(BLOG, 'p'); // 글별 정적 페이지: p/<slug>/index.html
+const CAT_INFO = { network: ['network', '네트워크'], cs: ['algo', '알고리즘'], db: ['db', '데이터베이스'], spring: ['spring', '스프링'],
+  lang: ['kotlin', 'Kotlin·Java'], infra: ['infra', '인프라'], trouble: ['incident', '트러블슈팅·회고'], interview: ['interview', '면접 질문 정리'] };
+const postUrl = id => `p/${encodeURIComponent(id)}/`;
 
 const warn = [];
 const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e =>
@@ -96,7 +102,7 @@ function convert(p) {
     target = target.trim();
     if (!/\.(png|jpe?g|gif|webp|svg)$/i.test(target)) {
       const linked = byName.get(target.normalize('NFC'));
-      return linked ? `[${linked.title}](post.html?p=${encodeURIComponent(linked.id)})` : '';
+      return linked ? `[${linked.title}](${postUrl(linked.id)})` : '';
     }
     const src = findAttachment(target);
     if (!src) { warn.push(`${p.rel}: 이미지를 못 찾았어요 (${target})`); return ''; }
@@ -108,7 +114,7 @@ function convert(p) {
   md = md.replace(/\[\[([^\]|#]+)(#[^\]|]*)?(?:\|([^\]]*))?\]\]/g, (_, target, head, alias) => { // 노트 링크
     const linked = byName.get(target.trim().normalize('NFC'));
     const text = alias || target.trim();
-    return linked ? `[${text}](post.html?p=${encodeURIComponent(linked.id)})` : text;
+    return linked ? `[${text}](${postUrl(linked.id)})` : text;
   });
   md = md.replace(/==(?=\S)([^=\n]+?)(?<=\S)==/g, '<mark>$1</mark>');                    // 하이라이트
   md = md.replace(/^>\s*\[!(\w+)\][+-]?\s*(.*)$/gm, (_, kind, t) => `> **${t || kind}**`); // 콜아웃
@@ -137,6 +143,53 @@ if (!CHECK) {
   const html = ['index.html', 'post.html'].map(f => path.join(BLOG, f));
   const v = Date.now().toString(36);
   for (const f of html) fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace(/posts\.js\?v=[\w]+/g, `posts.js?v=${v}`));
+  writePages();
+}
+
+// 4) 검색 엔진용: 글마다 본문이 들어 있는 정적 페이지 + sitemap.xml
+function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function writePages() {
+  const tpl = fs.readFileSync(path.join(BLOG, 'post.html'), 'utf8');
+  fs.rmSync(PAGES, { recursive: true, force: true });
+  for (const p of outPosts) {
+    const [slug, catName] = CAT_INFO[p.cat];
+    const url = SITE + postUrl(p.id), desc = p.sum || summarize(p.md);
+    const [y, m, d] = p.date.split('-').map(Number);
+    const words = p.md.replace(/```[\s\S]*?```/g, '').replace(/\s+/g, '').length;
+    const tags = p.tags.length ? `<div class="tags">${p.tags.map(t => `<span>#${esc(t)}</span>`).join('')}</div>` : '';
+    const ld = JSON.stringify({ '@context': 'https://schema.org', '@type': 'BlogPosting', headline: p.title, description: desc,
+      datePublished: p.date, author: { '@type': 'Person', name: '이지원' }, url, keywords: p.tags.join(', ') }).replace(/</g, '\\u003c');
+    const head = `<base href="../../">
+<meta name="description" content="${esc(desc)}">
+<link rel="canonical" href="${url}">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="jiwon.log">
+<meta property="og:title" content="${esc(p.title)}">
+<meta property="og:description" content="${esc(desc)}">
+<meta property="og:url" content="${url}">
+<meta property="article:published_time" content="${p.date}">
+<meta name="twitter:card" content="summary">
+<script type="application/ld+json">${ld}</script>`;
+    const html = tpl
+      .replace('<meta charset="UTF-8">', () => `<meta charset="UTF-8">\n${head}`)
+      .replace('<title>jiwon.log</title>', () => `<title>${esc(p.title)} | jiwon.log</title>`)
+      .replace('<span id="crumbCat"></span>', () => `<span id="crumbCat">/${slug}</span>`)
+      .replace('<h1 id="pt">불러오는 중</h1>', () => `<h1 id="pt">${esc(p.title)}</h1>`)
+      .replace('<p class="meta" id="meta"></p>', () => `<p class="meta" id="meta"><span>${y}년 ${m}월 ${d}일</span><span>${catName}</span><span>읽는 데 ${Math.max(1, Math.round(words / 500))}분</span></p>`)
+      .replace(/<article id="art">[\s\S]*?<\/article>/, () => `<article id="art">${marked.parse(p.md, { gfm: true, breaks: true })}${tags}</article>`)
+      .replace('<script src="https://cdn.jsdelivr.net/npm/marked', () => `<script>window.POST_ID=${JSON.stringify(p.id)}</script>\n<script src="https://cdn.jsdelivr.net/npm/marked`);
+    const dir = path.join(PAGES, p.id);
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'index.html'), html);
+  }
+  const today = new Date().toISOString().slice(0, 10);
+  const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>${SITE}</loc><lastmod>${today}</lastmod></url>
+${outPosts.map(p => `  <url><loc>${SITE + postUrl(p.id)}</loc><lastmod>${p.date}</lastmod></url>`).join('\n')}
+</urlset>
+`;
+  fs.writeFileSync(path.join(BLOG, 'sitemap.xml'), sitemap);
 }
 
 const count = CATS.map(c => `${c} ${outPosts.filter(p => p.cat === c).length}`).join(' · ');

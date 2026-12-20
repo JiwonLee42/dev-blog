@@ -183,7 +183,7 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-r
 .row .t small{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .row .t small{padding-right:26px}
 /* 방문자 수 (홈 히어로 위) */
-.hero-title{display:flex;flex-direction:column;gap:14px}
+.hero-title{display:flex;flex-direction:column;gap:14px;align-self:flex-start}
 .hero-copy .visits{display:flex;align-items:center;gap:14px;max-width:none;padding:0;opacity:1;font-family:var(--mono);font-size:13px;color:var(--text);letter-spacing:.02em}
 .hero-copy .visits[hidden]{display:none}
 .visits b{font-weight:500;color:var(--mint-pale);font-variant-numeric:tabular-nums}

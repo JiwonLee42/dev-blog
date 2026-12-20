@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<base href="../../">
+<meta name="description" content="Kotlin으로의 전환을 연구하면서, DTO는 어떻게 구현해야하는지 생각해보게 됐다. 자바 코드 다음과 같은 자바 코드를 Kotlin으로 전환해 볼 것이다. private final 필드와 publ">
+<link rel="canonical" href="https://jiwonlee42.github.io/dev-blog/p/kotlin-dto/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="jiwon.log">
+<meta property="og:title" content="DTO 구현하기 Java to Kotlin">
+<meta property="og:description" content="Kotlin으로의 전환을 연구하면서, DTO는 어떻게 구현해야하는지 생각해보게 됐다. 자바 코드 다음과 같은 자바 코드를 Kotlin으로 전환해 볼 것이다. private final 필드와 publ">
+<meta property="og:url" content="https://jiwonlee42.github.io/dev-blog/p/kotlin-dto/">
+<meta property="article:published_time" content="2026-04-25">
+<meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"DTO 구현하기 Java to Kotlin","description":"Kotlin으로의 전환을 연구하면서, DTO는 어떻게 구현해야하는지 생각해보게 됐다. 자바 코드 다음과 같은 자바 코드를 Kotlin으로 전환해 볼 것이다. private final 필드와 publ","datePublished":"2026-04-25","author":{"@type":"Person","name":"이지원"},"url":"https://jiwonlee42.github.io/dev-blog/p/kotlin-dto/","keywords":""}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DTO 구현하기 Java to Kotlin | jiwon.log</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/wanteddev/wanted-sans@v1.0.3/packages/wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@latest/dist/galmuri.css">
+<link href="https://fonts.googleapis.com/css2?family=Doto:wght@700;900&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=12">
+<style>
+.progress{position:fixed;z-index:50;left:0;top:0;height:2px;width:0;background:var(--mint);box-shadow:0 0 10px var(--mint)}
+.banner{position:relative;height:340px;overflow:hidden;border-bottom:1px solid var(--line)}
+.banner canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.banner .scan{z-index:1}
+.post-head{position:relative;z-index:2;max-width:1200px;margin:0 auto;padding:0 32px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:36px}
+.crumb{font-family:var(--mono);font-size:13px;color:var(--mint);margin-bottom:14px}
+.crumb a{text-decoration:none;color:var(--mute)}.crumb a:hover{color:var(--mint)}
+.post-head h1{font-weight:600;font-size:clamp(34px,4.6vw,60px);line-height:1.15;letter-spacing:-.035em;color:var(--mint-pale);max-width:16em;text-shadow:0 2px 30px rgba(11,26,29,.9)}
+.meta{margin-top:16px;font-size:14px;color:var(--text);opacity:.75;display:flex;gap:18px;flex-wrap:wrap}
+.layout{max-width:1200px;margin:0 auto;padding:64px 32px 120px;display:grid;grid-template-columns:220px minmax(0,1fr);gap:72px}
+.toc{position:sticky;top:96px;align-self:start;font-size:14px}
+.toc p{font-family:var(--px);color:var(--mute);margin-bottom:12px;font-size:13px}
+.toc ol{list-style:none;border-left:1px solid var(--line)}
+.toc a{display:block;padding:6px 0 6px 14px;margin-left:-1px;border-left:1px solid transparent;text-decoration:none;color:var(--mute);line-height:1.45}
+.toc a:hover{color:var(--text)}
+.toc a.on{color:var(--mint);border-left-color:var(--mint)}
+article{max-width:68ch;font-size:18px;line-height:1.85;color:#d9eee2}
+article h2{font-family:var(--px);font-weight:400;font-size:26px;color:var(--mint);margin:64px 0 18px;line-height:1.3;scroll-margin-top:100px}
+article h2:first-child{margin-top:0}
+article h3{font-family:var(--px);font-weight:400;font-size:21px;color:var(--mint-pale);margin:42px 0 14px;line-height:1.35}
+article p{margin:0 0 22px}
+article ul,article ol{margin:0 0 26px;padding-left:26px}article li{padding-left:6px;margin:6px 0}article li::marker{color:var(--mint)}article blockquote{margin:28px 0;padding:14px 20px;border-left:2px solid var(--mint);background:rgba(94,255,136,.05);color:var(--mint-pale)}article hr{border:0;border-top:1px solid var(--line);margin:38px 0}
+article strong{color:var(--mint-pale);font-weight:650}
+article code{font-family:var(--mono);font-size:.86em;background:rgba(94,255,136,.08);color:var(--mint-pale);padding:2px 6px;border-radius:4px}
+article h4{font-size:18px;font-weight:650;color:var(--mint-pale);margin:30px 0 10px}
+article a{color:var(--mint);text-underline-offset:3px}
+article img{display:block;max-width:100%;height:auto;margin:28px auto;border:1px solid var(--line);border-radius:6px;background:#fff}
+article hr{border:0;border-top:1px dashed var(--line);margin:40px 0}
+article table{width:100%;border-collapse:collapse;margin:26px 0 30px;font-size:15px;line-height:1.6;display:block;overflow-x:auto}
+article th,article td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
+article th{background:rgba(94,255,136,.08);color:var(--mint-pale);font-weight:600;white-space:nowrap}
+article details{margin:0 0 12px;border:1px solid var(--line);border-radius:8px;background:rgba(17,37,41,.55)}
+article details[open]{border-color:rgba(94,255,136,.45)}
+article summary{cursor:pointer;list-style:none;padding:16px 48px 16px 20px;position:relative;font-weight:600;color:var(--mint-pale);line-height:1.55}
+article summary::-webkit-details-marker{display:none}
+article summary::after{content:"+";position:absolute;right:20px;top:14px;font-family:var(--mono);font-size:20px;color:var(--mint)}
+article details[open] summary::after{content:"−"}
+article summary:focus-visible{outline:2px solid var(--mint);outline-offset:-2px}
+article details>*:not(summary){margin-left:20px;margin-right:20px}
+article details>hr{margin:0 20px 18px;border-top-style:solid}
+article details>hr:last-of-type{display:none}
+article details>:last-child{margin-bottom:20px}
+pre:not([data-label]){padding-top:20px}
+.post-state{font-family:var(--mono);color:var(--mute)}
+.tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:56px;padding-top:24px;border-top:1px solid var(--line)}
+.tags span{font-family:var(--mono);font-size:12.5px;color:var(--mint);border:1px solid rgba(94,255,136,.35);border-radius:999px;padding:3px 10px}
+.lede{font-size:21px;line-height:1.7;color:var(--mint-pale);margin-bottom:40px}
+pre{position:relative;margin:28px 0 30px;background:#08151a;border:1px solid var(--line);border-radius:8px;padding:44px 22px 20px;overflow-x:auto;font-family:var(--mono);font-size:14px;line-height:1.75;color:#bfe3cf}
+pre::before{content:attr(data-label);position:absolute;top:12px;left:22px;font-size:11.5px;color:var(--mute)}
+pre code{background:none;padding:0;font-size:inherit;color:inherit}
+.k{color:#5eff88}.s{color:#ffd28a}.c{color:#5f7d78}.n{color:#8fd3ff}
+pre.log .e{color:#ff8a7d}pre.log .w{color:#ffd28a}pre.log .i{color:#5eff88}
+pre.log{border-color:rgba(255,77,61,.45)}
+.note{margin:32px 0;padding:20px 22px;border:1px solid rgba(94,255,136,.3);background:rgba(94,255,136,.05);position:relative}
+.note b{display:block;font-family:var(--px);font-weight:400;color:var(--mint);font-size:14px;margin-bottom:6px}
+.note p{margin:0;font-size:16px}
+.cross-wrap .cross{z-index:1}
+.next{max-width:1200px;margin:0 auto;padding:0 32px 120px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.next a{display:block;padding:26px;border:1px solid var(--line);text-decoration:none;transition:border-color .2s}
+.next a:hover{border-color:var(--mint)}
+.next span{font-family:var(--mono);font-size:12px;color:var(--mute)}
+.next b{display:block;font-size:20px;font-weight:600;color:var(--mint-pale);margin-top:8px;letter-spacing:-.02em}
+.next a:last-child{text-align:right}
+@media(max-width:900px){.layout{grid-template-columns:1fr;gap:20px;padding-top:40px}.toc{position:static}.next{grid-template-columns:1fr}.next a:last-child{text-align:left}.banner{height:300px}.post-head{padding:0 20px 28px}}
+</style>
+</head>
+<body>
+<div class="progress" id="prog"></div>
+<header class="pill" aria-label="사이트">
+  <a class="brand" href="index.html"><span class="glyph" aria-hidden="true"></span>jiwon.log</a>
+  <nav><a href="index.html#feed">글</a><a href="index.html#city">도시</a><a class="ext" href="https://jiwonlee42.github.io/portfolio_web/" target="_blank" rel="noopener">포트폴리오</a><a class="ext" href="https://github.com/JiwonLee42" target="_blank" rel="noopener">GitHub</a><a class="ext" href="https://velog.io/@jayaione_ele" target="_blank" rel="noopener">Velog</a></nav>
+</header>
+
+<div class="banner">
+  <canvas id="bn" aria-hidden="true"></canvas><div class="scan" aria-hidden="true"></div>
+  <div class="post-head">
+    <p class="crumb"><a href="index.html#city">~/city</a><span id="crumbCat">/kotlin</span></p>
+    <h1 id="pt">DTO 구현하기 Java to Kotlin</h1>
+    <p class="meta" id="meta"><span>2026년 4월 25일</span><span>Kotlin·Java</span><span>읽는 데 2분</span></p>
+  </div>
+</div>
+
+<div class="layout">
+  <nav class="toc" aria-label="목차"><p>목차</p><ol id="toc"></ol></nav>
+  <article id="art"><p>Kotlin으로의 전환을 연구하면서, DTO는 어떻게 구현해야하는지 생각해보게 됐다. </p>
+<p>자바 코드<br>다음과 같은 자바 코드를 Kotlin으로 전환해 볼 것이다. </p>
+<pre><code class="language-java">@Getter
+public class CursorResponse&lt;T, C&gt; {
+
+    private final List&lt;T&gt; items;
+    private final C nextCursor;
+    private final boolean hasNext;
+
+    public CursorResponse(
+            List&lt;T&gt; items,
+            C nextCursor,
+            boolean hasNext
+    ) {
+        this.items = items;
+        this.nextCursor = nextCursor;
+        this.hasNext = hasNext;
+    }
+
+    public static &lt;T, C&gt; CursorResponse&lt;T, C&gt; of(
+            List&lt;T&gt; items,
+            C nextCursor,
+            boolean hasNext
+    ) {
+        return new CursorResponse&lt;&gt;(items, nextCursor, hasNext);
+    }
+}
+</code></pre>
+<h3>방법1 : 일반 클래스로 변환</h3>
+<pre><code class="language-kotlin">class CursorResponse&lt;T, C&gt;(
+    val items: List&lt;T&gt;,
+    val nextCursor: C,
+    val hasNext: Boolean,
+) {
+    companion object {
+        fun &lt;T, C&gt; of(
+            items: List&lt;T&gt;,
+            nextCursor: C,
+            hasNext: Boolean,
+        ): CursorResponse&lt;T, C&gt; {
+            return CursorResponse(items, nextCursor, hasNext)
+        }
+    }
+}
+</code></pre>
+<h4>val과 var</h4>
+<p>private final 필드와 public getter, 생성자 할당을 합친 게 val이다.<br>var로 선언하게 되면 private 필드, public getter/setter 이렇게 생성된다. </p>
+<h4>companion object</h4>
+<p>자바의 public static class 대용으로 사용한다고 보면 된다. 클래스 안에 companion object를 두고, 그 안에 메서드를 구현한다.<br>호출 방식은 자바 static 메서드와 똑같다. </p>
+<p>이 방식도 돌아가기는 하지만 코틀린스럽지는 않다. 코틀린 장점을 잘 못 살렸다고 볼 수 있는 코드다. </p>
+<h3>방법2: 데이터 클래스로 변환</h3>
+<p>자바에서는 record 클래스 방식이랑 유사하다. 단순 데이터를 담는 Response 이므로 data class가 조금 더 적합하다고 판단했다. </p>
+<pre><code class="language-kotlin">data class CursorResponse&lt;T, C&gt;(
+    val items: List&lt;T&gt;,
+    val nextCursor: C? = null,
+    val hasNext: Boolean = nextCursor != null,
+) {
+    companion object {
+        /**
+         * size + 1 만큼 조회된 결과로부터 다음 커서를 추출하여 응답을 만든다.
+         * 마지막 항목이 cutoff 역할
+         */
+        fun &lt;T, C&gt; from(
+            items: List&lt;T&gt;,
+            pageSize: Int,
+            cursorExtractor: (T) -&gt; C,
+        ): CursorResponse&lt;T, C&gt; {
+            val hasNext = items.size &gt; pageSize
+            val pagedItems = if (hasNext) items.take(pageSize) else items
+            val nextCursor = if (hasNext) cursorExtractor(pagedItems.last()) else null
+            return CursorResponse(pagedItems, nextCursor, hasNext)
+        }
+    }
+}
+</code></pre>
+<p>data class를 생성하면 컴파일러가 자동으로 만들어준다. </p>
+<ul>
+<li><code>equals()</code> / <code>hashCode()</code> : 필드 기반 비교</li>
+<li><code>toString()</code> — <code>CursorResponse(items=[...], nextCursor=..., hasNext=true)</code></li>
+<li><code>copy()</code> : 일부 필드만 바꿔서 복사 (<code>response.copy(hasNext = false)</code>)</li>
+<li><code>componentN()</code> :   구조 분해 (<code>val (items, cursor, hasNext) = response</code>)</li>
+</ul>
+<p>java의 Lombok <code>@Data</code>와 비슷한 역할이다. </p>
+<h3>정적 팩터리 메서드 생성 불필요</h3>
+<p>자바에서는 of, create와 같은 정적 팩터리 메서드를 생성하는 방식을 주로 사용한다. new 키워드로 생성하지 않고 기본값을 고정해두기 위해서다. 그런데 코틀린에서는 이게 불필요해서 제거해도 된다. </p>
+<p>왜냐.. 코틀린에서는 new 키워드가 없다.<br>그래서 생성자 호출 자체가 깔끔해지고, 제네릭 추론 자체가 자바보다 더 유연하다. 람다 안에서 하더라도 명시를 딱히 안해줘도 되고, 양방향 추론도 된다. 자바는 거꾸로 쓰면 안된다 ...</p>
+<p>코틀린</p>
+<pre><code class="language-kotlin">val list = listOf(1, 2, 3)              // List&lt;Int&gt;로 추론
+val map = mapOf(&quot;a&quot; to 1, &quot;b&quot; to 2)     // Map&lt;String, Int&gt;로 추론
+val pair = &quot;key&quot; to 42                  // Pair&lt;String, Int&gt;로 추론
+</code></pre>
+<p>자바<br>자바는 List, Map 선언 시 타입 명시가 강제된다. </p>
+<pre><code class="language-java">List&lt;Integer&gt; list = List.of(1, 2, 3);
+Map&lt;String, Integer&gt; map = Map.of(&quot;a&quot;, 1, &quot;b&quot;, 2);
+</code></pre>
+<p>이 점 때문에 of가 있었던 것이다.<br>커서 페이징에서 변환 로직 같은게 아니라면.. 이제 생략해도 될 것 같다.</p>
+</article>
+</div>
+
+<nav class="next" aria-label="다른 글" id="pn"></nav>
+
+<footer class="foot wrap">
+  <p class="wordmark px">jiwon.log</p>
+  <div class="foot-links"><a href="https://jiwonlee42.github.io/portfolio_web/" target="_blank" rel="noopener">포트폴리오</a><a href="https://github.com/JiwonLee42" target="_blank" rel="noopener">GitHub</a><a href="https://velog.io/@jayaione_ele" target="_blank" rel="noopener">Velog</a></div>
+</footer>
+
+<script>window.POST_ID="kotlin-dto"</script>
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script src="posts.js?v=mxvuvswq"></script>
+<script src="data.js?v=5"></script>
+<script src="counter.js?v=1"></script>
+<script>
+(async()=>{
+  const q=new URLSearchParams(location.search).get('p');
+  // 예전 주소(?p= 쿼리)로 들어오면 글별 페이지로 옮긴다
+  if(!window.POST_ID&&q&&POSTS.some(p=>p.id===q)){location.replace(`p/${encodeURIComponent(q)}/`+location.hash);return}
+  const id=window.POST_ID||q||POSTS[0].id;
+  const i=POSTS.findIndex(p=>p.id===id),post=POSTS[i],art=document.getElementById('art');
+  if(!post){document.getElementById('pt').textContent='글을 찾을 수 없어요';art.innerHTML='<p class="post-state">주소를 확인하거나 <a href="index.html#feed">글 목록</a>으로 돌아가 주세요.</p>';return}
+  const cat=CATS.find(c=>c.id===post.cat)||INTERVIEW;
+  document.title=`${post.title} | jiwon.log`;
+  document.getElementById('crumbCat').textContent='/'+cat.slug;
+  document.getElementById('pt').textContent=post.title;
+  let md;
+  try{const r=await fetch(`posts/${encodeURIComponent(post.id)}.md`);if(!r.ok)throw 0;md=await r.text()}
+  catch{art.innerHTML=`<p class="post-state">posts/${post.id}.md 파일을 읽지 못했어요.</p>`;return}
+  const words=md.replace(/```[\s\S]*?```/g,'').replace(/\s+/g,'').length;
+  const [y,m,d]=post.date.split('-').map(Number);
+  document.getElementById('meta').innerHTML=`<span>${y}년 ${m}월 ${d}일</span><span>${cat.name}</span><span>읽는 데 ${Math.max(1,Math.round(words/500))}분</span>`;
+  Counter.visit().catch(function(){});
+  Counter.view(post.id).then(function(n){const v=document.createElement('span');v.className='views';v.textContent='조회 '+Counter.fmt(n);document.getElementById('meta').appendChild(v)}).catch(function(){});
+  art.innerHTML=marked.parse(md,{gfm:true,breaks:true});
+  art.querySelectorAll('a[href]').forEach(a=>{if(/^https?:/.test(a.getAttribute('href'))){a.target='_blank';a.rel='noopener'}});
+  art.querySelectorAll('img').forEach(im=>{im.loading='lazy';im.referrerPolicy='no-referrer'});
+  if(post.tags&&post.tags.length)art.insertAdjacentHTML('beforeend',`<div class="tags">${post.tags.map(t=>`<span>#${t}</span>`).join('')}</div>`);
+  art.querySelectorAll('a[href^="#"]').forEach(a=>a.setAttribute('href',location.pathname+a.getAttribute('href')));
+  const hs=[...art.querySelectorAll('h2')];hs.forEach((h,k)=>h.id='s'+(k+1));
+  const toc=document.getElementById('toc');
+  if(!hs.length)toc.parentElement.hidden=true;
+  toc.innerHTML=hs.map(h=>`<li><a href="${location.pathname}#${h.id}">${h.textContent}</a></li>`).join('');
+  const links=[...toc.querySelectorAll('a')],prog=document.getElementById('prog');
+  addEventListener('scroll',()=>{const de=document.documentElement;prog.style.width=(de.scrollTop/(de.scrollHeight-de.clientHeight)*100)+'%';
+    let cur=0;hs.forEach((h,k)=>{if(h.getBoundingClientRect().top<140)cur=k});links.forEach((a,k)=>a.classList.toggle('on',k===cur))},{passive:true});
+  const same=POSTS.filter(q=>(q.cat==='interview')===(post.cat==='interview')),j=same.indexOf(post),older=same[j+1],newer=same[j-1],pn=document.getElementById('pn');
+  pn.innerHTML=(older?`<a href="p/${encodeURIComponent(older.id)}/"><span>이전 글</span><b>${older.title}</b></a>`:'<span></span>')+(newer?`<a href="p/${encodeURIComponent(newer.id)}/"><span>다음 글</span><b>${newer.title}</b></a>`:'');
+})();
+
+/* dithered banner: a slow log-rain over the incident building */
+(()=>{const cv=document.getElementById('bn'),c=cv.getContext('2d'),S=3;const o=document.createElement('canvas'),x=o.getContext('2d',{willReadFrequently:true});
+ const PAL=[[11,26,29],[20,58,51],[47,143,92],[94,255,136],[212,255,224]],B=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)/16);
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;let w,h,img,cols,R;
+ function size(){w=Math.ceil(cv.clientWidth/S);h=Math.ceil(cv.clientHeight/S);cv.width=o.width=w;cv.height=o.height=h;img=c.createImageData(w,h);
+   cols=Array.from({length:Math.ceil(w/4)},()=>({y:Math.random()*h,s:.2+Math.random()*.6,l:6+Math.random()*30}))}
+ size();addEventListener('resize',size);
+ function f(t){const gr=x.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#050505');gr.addColorStop(1,'#1a1a1a');x.fillStyle=gr;x.fillRect(0,0,w,h);
+   cols.forEach((k,i)=>{if(!reduce)k.y+=k.s;if(k.y-k.l>h)k.y=0;for(let j=0;j<k.l;j++){const v=Math.max(0,1-j/k.l)*120;x.fillStyle=`rgb(${v},${v},${v})`;if(Math.random()>.35)x.fillRect(i*4,k.y-j*3,2,2)}});
+   // building silhouette on the right
+   const bx=w*.68,bw=w*.14,by=h*.25;x.fillStyle='#2a2a2a';x.fillRect(bx,by,bw,h-by);x.fillRect(bx+bw/2,by-18,1,18);
+   for(let yy=by+5;yy<h;yy+=4)for(let xx=bx+2;xx<bx+bw-2;xx+=3){const on=((xx*7+yy*13)%11)<4;x.fillStyle=on?'#a0a0a0':'#3a3a3a';x.fillRect(xx,yy,2,2)}
+   const s=x.getImageData(0,0,w,h).data,d=img.data;
+   for(let y=0;y<h;y++)for(let X=0;X<w;X++){const i=(y*w+X)*4,v=s[i]/255*4;let b=v|0;if(v-b>B[((y&3)<<2)|(X&3)])b++;if(b>4)b=4;const p=PAL[b];d[i]=p[0];d[i+1]=p[1];d[i+2]=p[2];d[i+3]=255}
+   if(Math.sin(t/240)>-.4){const rx=Math.round(bx+bw*.3),ry=Math.round(by+h*.18);for(let a=0;a<3;a++)for(let b=0;b<4;b++){const i=((ry+a)*w+rx+b)*4;d[i]=255;d[i+1]=77;d[i+2]=61}}
+   c.putImageData(img,0,0);requestAnimationFrame(f)}
+ requestAnimationFrame(f)})();
+</script>
+</body>
+</html>

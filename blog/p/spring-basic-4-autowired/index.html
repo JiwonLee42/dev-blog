@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<base href="../../">
+<meta name="description" content="생성자 주입수정자 주입(setter 주입)필드 주입일반 메서드 주입생성자를 통해서만, 의존관계가 주입되며 외부에서 수정할 수 있는 방법이 없다. 생성자 호출시점에 딱 한번만 호출되는 것이 보장된다.">
+<link rel="canonical" href="https://jiwonlee42.github.io/dev-blog/p/spring-basic-4-autowired/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="jiwon.log">
+<meta property="og:title" content="스프링 기본4 - 의존관계 자동 주입">
+<meta property="og:description" content="생성자 주입수정자 주입(setter 주입)필드 주입일반 메서드 주입생성자를 통해서만, 의존관계가 주입되며 외부에서 수정할 수 있는 방법이 없다. 생성자 호출시점에 딱 한번만 호출되는 것이 보장된다.">
+<meta property="og:url" content="https://jiwonlee42.github.io/dev-blog/p/spring-basic-4-autowired/">
+<meta property="article:published_time" content="2026-09-17">
+<meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"스프링 기본4 - 의존관계 자동 주입","description":"생성자 주입수정자 주입(setter 주입)필드 주입일반 메서드 주입생성자를 통해서만, 의존관계가 주입되며 외부에서 수정할 수 있는 방법이 없다. 생성자 호출시점에 딱 한번만 호출되는 것이 보장된다.","datePublished":"2026-09-17","author":{"@type":"Person","name":"이지원"},"url":"https://jiwonlee42.github.io/dev-blog/p/spring-basic-4-autowired/","keywords":""}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>스프링 기본4 - 의존관계 자동 주입 | jiwon.log</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/wanteddev/wanted-sans@v1.0.3/packages/wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@latest/dist/galmuri.css">
+<link href="https://fonts.googleapis.com/css2?family=Doto:wght@700;900&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=12">
+<style>
+.progress{position:fixed;z-index:50;left:0;top:0;height:2px;width:0;background:var(--mint);box-shadow:0 0 10px var(--mint)}
+.banner{position:relative;height:340px;overflow:hidden;border-bottom:1px solid var(--line)}
+.banner canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.banner .scan{z-index:1}
+.post-head{position:relative;z-index:2;max-width:1200px;margin:0 auto;padding:0 32px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:36px}
+.crumb{font-family:var(--mono);font-size:13px;color:var(--mint);margin-bottom:14px}
+.crumb a{text-decoration:none;color:var(--mute)}.crumb a:hover{color:var(--mint)}
+.post-head h1{font-weight:600;font-size:clamp(34px,4.6vw,60px);line-height:1.15;letter-spacing:-.035em;color:var(--mint-pale);max-width:16em;text-shadow:0 2px 30px rgba(11,26,29,.9)}
+.meta{margin-top:16px;font-size:14px;color:var(--text);opacity:.75;display:flex;gap:18px;flex-wrap:wrap}
+.layout{max-width:1200px;margin:0 auto;padding:64px 32px 120px;display:grid;grid-template-columns:220px minmax(0,1fr);gap:72px}
+.toc{position:sticky;top:96px;align-self:start;font-size:14px}
+.toc p{font-family:var(--px);color:var(--mute);margin-bottom:12px;font-size:13px}
+.toc ol{list-style:none;border-left:1px solid var(--line)}
+.toc a{display:block;padding:6px 0 6px 14px;margin-left:-1px;border-left:1px solid transparent;text-decoration:none;color:var(--mute);line-height:1.45}
+.toc a:hover{color:var(--text)}
+.toc a.on{color:var(--mint);border-left-color:var(--mint)}
+article{max-width:68ch;font-size:18px;line-height:1.85;color:#d9eee2}
+article h2{font-family:var(--px);font-weight:400;font-size:26px;color:var(--mint);margin:64px 0 18px;line-height:1.3;scroll-margin-top:100px}
+article h2:first-child{margin-top:0}
+article h3{font-family:var(--px);font-weight:400;font-size:21px;color:var(--mint-pale);margin:42px 0 14px;line-height:1.35}
+article p{margin:0 0 22px}
+article ul,article ol{margin:0 0 26px;padding-left:26px}article li{padding-left:6px;margin:6px 0}article li::marker{color:var(--mint)}article blockquote{margin:28px 0;padding:14px 20px;border-left:2px solid var(--mint);background:rgba(94,255,136,.05);color:var(--mint-pale)}article hr{border:0;border-top:1px solid var(--line);margin:38px 0}
+article strong{color:var(--mint-pale);font-weight:650}
+article code{font-family:var(--mono);font-size:.86em;background:rgba(94,255,136,.08);color:var(--mint-pale);padding:2px 6px;border-radius:4px}
+article h4{font-size:18px;font-weight:650;color:var(--mint-pale);margin:30px 0 10px}
+article a{color:var(--mint);text-underline-offset:3px}
+article img{display:block;max-width:100%;height:auto;margin:28px auto;border:1px solid var(--line);border-radius:6px;background:#fff}
+article hr{border:0;border-top:1px dashed var(--line);margin:40px 0}
+article table{width:100%;border-collapse:collapse;margin:26px 0 30px;font-size:15px;line-height:1.6;display:block;overflow-x:auto}
+article th,article td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
+article th{background:rgba(94,255,136,.08);color:var(--mint-pale);font-weight:600;white-space:nowrap}
+article details{margin:0 0 12px;border:1px solid var(--line);border-radius:8px;background:rgba(17,37,41,.55)}
+article details[open]{border-color:rgba(94,255,136,.45)}
+article summary{cursor:pointer;list-style:none;padding:16px 48px 16px 20px;position:relative;font-weight:600;color:var(--mint-pale);line-height:1.55}
+article summary::-webkit-details-marker{display:none}
+article summary::after{content:"+";position:absolute;right:20px;top:14px;font-family:var(--mono);font-size:20px;color:var(--mint)}
+article details[open] summary::after{content:"−"}
+article summary:focus-visible{outline:2px solid var(--mint);outline-offset:-2px}
+article details>*:not(summary){margin-left:20px;margin-right:20px}
+article details>hr{margin:0 20px 18px;border-top-style:solid}
+article details>hr:last-of-type{display:none}
+article details>:last-child{margin-bottom:20px}
+pre:not([data-label]){padding-top:20px}
+.post-state{font-family:var(--mono);color:var(--mute)}
+.tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:56px;padding-top:24px;border-top:1px solid var(--line)}
+.tags span{font-family:var(--mono);font-size:12.5px;color:var(--mint);border:1px solid rgba(94,255,136,.35);border-radius:999px;padding:3px 10px}
+.lede{font-size:21px;line-height:1.7;color:var(--mint-pale);margin-bottom:40px}
+pre{position:relative;margin:28px 0 30px;background:#08151a;border:1px solid var(--line);border-radius:8px;padding:44px 22px 20px;overflow-x:auto;font-family:var(--mono);font-size:14px;line-height:1.75;color:#bfe3cf}
+pre::before{content:attr(data-label);position:absolute;top:12px;left:22px;font-size:11.5px;color:var(--mute)}
+pre code{background:none;padding:0;font-size:inherit;color:inherit}
+.k{color:#5eff88}.s{color:#ffd28a}.c{color:#5f7d78}.n{color:#8fd3ff}
+pre.log .e{color:#ff8a7d}pre.log .w{color:#ffd28a}pre.log .i{color:#5eff88}
+pre.log{border-color:rgba(255,77,61,.45)}
+.note{margin:32px 0;padding:20px 22px;border:1px solid rgba(94,255,136,.3);background:rgba(94,255,136,.05);position:relative}
+.note b{display:block;font-family:var(--px);font-weight:400;color:var(--mint);font-size:14px;margin-bottom:6px}
+.note p{margin:0;font-size:16px}
+.cross-wrap .cross{z-index:1}
+.next{max-width:1200px;margin:0 auto;padding:0 32px 120px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.next a{display:block;padding:26px;border:1px solid var(--line);text-decoration:none;transition:border-color .2s}
+.next a:hover{border-color:var(--mint)}
+.next span{font-family:var(--mono);font-size:12px;color:var(--mute)}
+.next b{display:block;font-size:20px;font-weight:600;color:var(--mint-pale);margin-top:8px;letter-spacing:-.02em}
+.next a:last-child{text-align:right}
+@media(max-width:900px){.layout{grid-template-columns:1fr;gap:20px;padding-top:40px}.toc{position:static}.next{grid-template-columns:1fr}.next a:last-child{text-align:left}.banner{height:300px}.post-head{padding:0 20px 28px}}
+</style>
+</head>
+<body>
+<div class="progress" id="prog"></div>
+<header class="pill" aria-label="사이트">
+  <a class="brand" href="index.html"><span class="glyph" aria-hidden="true"></span>jiwon.log</a>
+  <nav><a href="index.html#feed">글</a><a href="index.html#city">도시</a><a class="ext" href="https://jiwonlee42.github.io/portfolio_web/" target="_blank" rel="noopener">포트폴리오</a><a class="ext" href="https://github.com/JiwonLee42" target="_blank" rel="noopener">GitHub</a><a class="ext" href="https://velog.io/@jayaione_ele" target="_blank" rel="noopener">Velog</a></nav>
+</header>
+
+<div class="banner">
+  <canvas id="bn" aria-hidden="true"></canvas><div class="scan" aria-hidden="true"></div>
+  <div class="post-head">
+    <p class="crumb"><a href="index.html#city">~/city</a><span id="crumbCat">/spring</span></p>
+    <h1 id="pt">스프링 기본4 - 의존관계 자동 주입</h1>
+    <p class="meta" id="meta"><span>2026년 9월 17일</span><span>스프링</span><span>읽는 데 6분</span></p>
+  </div>
+</div>
+
+<div class="layout">
+  <nav class="toc" aria-label="목차"><p>목차</p><ol id="toc"></ol></nav>
+  <article id="art"><h2>다양한 의존관계 주입 방법</h2>
+<ul>
+<li>생성자 주입</li>
+<li>수정자 주입(setter 주입)</li>
+<li>필드 주입</li>
+<li>일반 메서드 주입</li>
+</ul>
+<h3>생성자 주입</h3>
+<p>생성자를 통해서만, 의존관계가 주입되며 외부에서 수정할 수 있는 방법이 없다. </p>
+<ul>
+<li>생성자 호출시점에 딱 한번만 호출되는 것이 보장된다. </li>
+<li>불변, 필수 의존관계에 사용된다.</li>
+</ul>
+<p>생성자가 한개만 있으면 <code>@Autowired</code>를 생략해도 자동 주입되는데 스프링 빈에만 해당한다.<br>생성자 두개 이상이면 무조건 명시해야 한다. </p>
+<p>최근에는 Lombok의 @RequiredArgsConstructor를 쓰면 final 필드 기준으로 생성자를 자동 생성해줘서, 이 규칙이랑 합쳐서 생성자 코드 자체를 안 써도 되게 하는 게 요즘 사용 방법이다. </p>
+<pre><code class="language-java">@Component
+@RequiredArgsConstructor
+public class OrderServiceImpl implements OrderService {
+    private final MemberRepository memberRepository;
+    private final DiscountPolicy discountPolicy;
+    // 생성자 코드 자체가 안 보임 (Lombok이 컴파일 시점에 만들어줌)
+}
+</code></pre>
+<p>이렇게 하면 생성자 코드 자체가 안보이게 된다. </p>
+<h3>수정자 주입(setter 주입)</h3>
+<pre><code>@Component
+public class OrderServiceImpl implements OrderService {
+
+    private MemberRepository memberRepository;  // final 없음!
+    private DiscountPolicy discountPolicy;
+
+    @Autowired
+    public void setMemberRepository(MemberRepository memberRepository) {
+        this.memberRepository = memberRepository;
+    }
+
+    @Autowired
+    public void setDiscountPolicy(DiscountPolicy discountPolicy) {
+        this.discountPolicy = discountPolicy;
+    }
+}
+</code></pre>
+<ul>
+<li>setter라고 불리는 필드의 값을 변경하는 수정자 메서드를 통해서 의존관계를 주입하는 방법이다. </li>
+<li>선택, 변경 가능성이 있는 의존관계에 사용한다. </li>
+<li>스프링이 객체를 먼저 기본 생성자로 만들고 나서 setXxx() 메서드들을 호출해서 나중에 값을 채워넣는다. AutoWired가 있으니까 주입, 이런 식이다. </li>
+<li>나중에 값을 바꿀 수도 있으므로 final을 못 붙인다. </li>
+<li>즉 setter를 호출 한다음에, 의존관계가 완성된다.</li>
+</ul>
+<p>-&gt; AutoWired는 주입할 대상이 없으면 오류가 발생한다. 주입할 대상이 없어도 동작하게 하려면 <code>@Autowired(required=false)</code>로 지정하면 된다. </p>
+<p>-&gt; 실무에서는 잘 안 쓴다. 필수값인데 final이 안되기 때문에 실수로 인해 채우지 않아서 사용하게 되면 NPE 위험이 있다. </p>
+<h3>필드 주입</h3>
+<pre><code>@Autowired private MemberRepository memberRepository;
+</code></pre>
+<ul>
+<li>필드에 바로 주입하는 방법이다. </li>
+<li>코드가 간결하지만, 외부에서 변경이 불가능해서 테스트하기 힘들다는 단점이 있다.<br>-&gt; 생성자가 없어서 순수 자바 코드로는 테스트가 절대 안되고, 순수 자바로 테스트하려면 스프링 없이 new로 값을 채울 방법이 없다. 그러면 어떻게 해야 하냐, <code>@SpringBootTest</code>를 써서 스프링 컨테이너를 통째로 띄워야만 한다. </li>
+<li>DI 프레임워크(Autowired)가 없으면 아무것도 할 수 없다. </li>
+<li>인텔리제이에서 사용하게 되면 경고가 뜨면서 추천되지 않는 방법이라고 뜨기도 한다.</li>
+</ul>
+<p>-&gt; 사용 안하는게 좋다. </p>
+<h3>일반 메서드 주입</h3>
+<ul>
+<li>일반 메서드를 통해서 주입 받을 수 있다.</li>
+<li>한번에 여러 필드를 주입 받을 수 있다.</li>
+<li>일반적으로 잘 사용하지 않는다. 생성자나 수정자 주입으로 대부분 커버된다. </li>
+<li>자바 규약 이름이 아니어도 된다.</li>
+</ul>
+<pre><code>@Component
+public class OrderServiceImpl implements OrderService {
+
+    private MemberRepository memberRepository;
+    private DiscountPolicy discountPolicy;
+
+    @Autowired
+    public void init(MemberRepository memberRepository, DiscountPolicy discountPolicy) {
+        this.memberRepository = memberRepository;
+        this.discountPolicy = discountPolicy;
+    }
+}
+</code></pre>
+<h2>옵션 처리</h2>
+<p>주입할 스프링 빈이 없어도 동작해야 할 때가 있다. Autowired는 자동 주입 대상이 없으면 오류가 발생한다.<br>자동 주입 대상을 옵션으로 처리하는 방법은 다음과 같다. </p>
+<p><code>@Autowired(required=false)</code> : 자동 주입할 대상이 없으면 수정자 메서드 자체가 호출 안됨<br><code>org.springframework.lang.@Nullable</code> : 자동 주입할 대상이 없으면 null이 입력된다.<br><code>Optional&lt;&gt;</code> : 자동 주입할 대상이 없으면 <code>Optional.empty</code> 가 입력된다.</p>
+<p>Member라는 타입의 빈이 스프링 컨테이너에 없다면..</p>
+<p>setNoBean1: 주입할 빈이 없으니까, 메서드 자체가 호출이 안된다.<br>setNoBean2: 빈이 없으면 파라미터에 null이 들어간 채로 호출된다.<br>setNoBean3: 빈이 없으면 Optional.empty가 들어간 채로 호출이 된다. </p>
+<p>@Nullable, Optional은 스프링 전반에 걸쳐서 지원된다. 예를 들어서 생성자 자동 주입에서 특정 필드에<br>만 사용해도 된다.</p>
+<pre><code class="language-java">// 호출 안됨
+@Autowired(required = false)
+public void setNoBean1(Member member) {
+    System.out.println(&quot;setNoBean1 = &quot; + member);
+}
+
+// null 호출
+@Autowired
+public void setNoBean2(@Nullable Member member) {
+    System.out.println(&quot;setNoBean2 = &quot; + member);
+}
+
+// Optional.empty 호출
+@Autowired(required = false)
+public void setNoBean3(Optional&lt;Member&gt; member) {
+    System.out.println(&quot;setNoBean3 = &quot; + member);
+}
+</code></pre>
+<h3>생성자 주입을 선택하기</h3>
+<p>결론적으로 생성자 주입이 권장된다. </p>
+<p><strong>불변성</strong><br>대부분의 의존관계 주입은 한번 일어나면 애플리케이션 종료시점까지 의존관계를 변경할 일이 없다.<br>오히려 대부분의 의존관계는 애플리케이션 종료 전까지 변하면 안된다.<br>수정자 주입을 사용하면, setXxx 메서드를 public으로 열어두어야 한다.<br>누군가 실수로 변경할 수 도 있고, 변경하면 안되는 메서드를 열어두는 것은 좋은 설계 방법이 아므로, private으로 하는 것이 좋다. </p>
+<p>생성자 주입은 객체를 생성할 때 딱 1번만 호출되므로 이후에 호출되는 일이 없다.<br>따라서 불변하게 설계할 수 있다는 장점이 있다. </p>
+<p><strong>누락</strong><br>프레임워크 없이 순수한 자바 코드를 단위 테스트 하는 경우에, 수정자 의존관계라면..<br>Autowired가 프레임워크 안에서 동작할 때는 의존관계가 없으면 오류가 발생하지만, 프레임워크 없이 순수 자바 코드로만 단위 테스트를 수행한다면 일단 실행은 된다.<br>그런데 의존관계 주입이 누락되었다면 NPE가 발생한다.<br>반명 생성자 주입을 사용하면? 누락이 발생하면 NPE가 아니라 컴파일 오류가 발생해서, 어떤 값을 필수로 주입해야 하는지 바로 알 수가 있다. </p>
+<p><strong>final 키워드 사용</strong></p>
+<p>생성자 주입을 사용하면 필드에 <code>final</code> 키워드를 사용할 수 있다.<br>그래서 생성자에서 혹시라도 값이 설정되지 않는 오류를 컴파일 시점에 막아준다. </p>
+<h2>조회 빈이 2개 이상일 경우의 문제</h2>
+<pre><code class="language-java">@Component
+public class FixDiscountPolicy implements DiscountPolicy {}
+
+@Component
+public class RateDiscountPolicy implements DiscountPolicy {}
+</code></pre>
+<pre><code class="language-java">@Autowired
+private DiscountPolicy discountPolicy;
+</code></pre>
+<p>@Autowired는 타입으로 찾는데, DiscountPolicy 타입이 2개(Fix, Rate)라서 스프링이 뭘 넣을지 모른다.<br>NoUniqueBeanDefinitionException이 터지게 된다. </p>
+<h3>필드명을 빈 이름이랑 똑같이 맞추기</h3>
+<p>필드명을 빈 이름이랑 똑같이 맞추면 된다. 타입으로 여러 개 나오면 필트,파라미터 이름으로 추가 매칭한다. 근데 실무에서 잘 안쓴다.</p>
+<h3>Qualifier</h3>
+<p>추가 구분자를 붙여서, 주입 시에 추가적인 방법을 제공하는 것이지 빈 이름 자체를 변경하는건 아니다. </p>
+<pre><code class="language-java">@Component
+@Qualifier(&quot;mainDiscountPolicy&quot;)
+public class RateDiscountPolicy implements DiscountPolicy {}
+</code></pre>
+<pre><code class="language-java">public OrderServiceImpl(MemberRepository memberRepository,
+                         @Qualifier(&quot;mainDiscountPolicy&quot;) DiscountPolicy discountPolicy) {
+</code></pre>
+<p>주입받을 때 지정해주면 된다. 주입받는 모든 곳에 <code>@Qualifer</code>를 붙여줘야 한다.<br>Qualifier는 Qualifier를 쓰는 것들끼리만 사용하는 방법이 권장된다. 헷갈리기 때문에..</p>
+<h3>Primary</h3>
+<pre><code>@Component
+@Primary
+public class RateDiscountPolicy implements DiscountPolicy {}  // 이게 기본적으로 선택된다
+
+@Component
+public class FixDiscountPolicy implements DiscountPolicy {}
+</code></pre>
+<p>@Primary vs @Qualifier 언제 쓰는지?<br>자주 쓰는 메인 → @Primary (기본값처럼 편하게)<br>가끔 쓰는 특수 케이스 → @Qualifier (명시적으로 콕 찍어서)</p>
+<p>둘이 충돌나면 <code>@Qualifier</code>가 우선순위다. </p>
+<h2>조회한 빈이 모두 필요한 경우 List,Map</h2>
+<p>하나만 딱 찍는게 아니라, DiscountPolicy 타입 전부를 받고 싶을 때, Map이나 List로 받아서 사용할 때는 코드로 원하는 것을 골라서 쓸 수가 있다. </p>
+<pre><code class="language-java">public DiscountService(Map&lt;String, DiscountPolicy&gt; policyMap,
+                        List&lt;DiscountPolicy&gt; policies) {
+    this.policyMap = policyMap;  // {&quot;fixDiscountPolicy&quot;: Fix객체, &quot;rateDiscountPolicy&quot;: Rate객체}
+    this.policies = policies;    // [Fix객체, Rate객체]
+}
+</code></pre>
+<pre><code class="language-java">public int discount(Member member, int price, String discountCode) {
+    DiscountPolicy discountPolicy = policyMap.get(discountCode); // &quot;fixDiscountPolicy&quot; 넘기면 Fix 꺼내옴
+    return discountPolicy.discount(member, price);
+}
+</code></pre>
+<p>전략 패턴을 구현할 때 유용하다. 사용자가 특정 방식을 선택하게 하고 싶을 때 등등.. </p>
+<h2>자동,수동의 올바른 실무 운영 기준</h2>
+<p>자동 등록 vs 수동 등록</p>
+<p>기본은 @Component같이 자동을 사용한다.<br>요즘 스프링 트렌드가 자동을 선호한다.<br>@Component 하나만 붙이면 끝나고 설정 파일 관리 안 해도 되기 때문이다.!<br>자동으로 등록해도 OCP, DIP 지킬 수 있다.</p>
+<p>수동을 고려해야 할 때는 다음과 같다. </p>
+<ol>
+<li>기술 지원 로직 (업무 로직 아닌 것 — DB 연결, 로깅, 공통 기술)</li>
+</ol>
+<p>개수 적고, 애플리케이션 전체에 광범위하게 영향 줌<br>문제 생겨도 어디가 문제인지 파악하기 어려움<br>→ 수동 등록해서 설정 파일에 딱 드러나게 하는 게 유지보수에 좋음</p>
+<ol start="2">
+<li>다형성을 적극 활용하는 비즈니스 로직 (위의 Map&lt;String, DiscountPolicy&gt; 같은 경우)</li>
+</ol>
+<p>코드만 봐서는 어떤 빈들이 들어올지 한눈에 보이지 않는다.<br>다른 개발자가 코드 받으면 파악하려고 여러 파일 뒤져야 한다.<br>→ 수동 등록하거나, 자동으로 하더라도 관련 클래스들을 한 패키지에 모아두기</p>
+</article>
+</div>
+
+<nav class="next" aria-label="다른 글" id="pn"></nav>
+
+<footer class="foot wrap">
+  <p class="wordmark px">jiwon.log</p>
+  <div class="foot-links"><a href="https://jiwonlee42.github.io/portfolio_web/" target="_blank" rel="noopener">포트폴리오</a><a href="https://github.com/JiwonLee42" target="_blank" rel="noopener">GitHub</a><a href="https://velog.io/@jayaione_ele" target="_blank" rel="noopener">Velog</a></div>
+</footer>
+
+<script>window.POST_ID="spring-basic-4-autowired"</script>
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script src="posts.js?v=mxvuvswq"></script>
+<script src="data.js?v=5"></script>
+<script src="counter.js?v=1"></script>
+<script>
+(async()=>{
+  const q=new URLSearchParams(location.search).get('p');
+  // 예전 주소(?p= 쿼리)로 들어오면 글별 페이지로 옮긴다
+  if(!window.POST_ID&&q&&POSTS.some(p=>p.id===q)){location.replace(`p/${encodeURIComponent(q)}/`+location.hash);return}
+  const id=window.POST_ID||q||POSTS[0].id;
+  const i=POSTS.findIndex(p=>p.id===id),post=POSTS[i],art=document.getElementById('art');
+  if(!post){document.getElementById('pt').textContent='글을 찾을 수 없어요';art.innerHTML='<p class="post-state">주소를 확인하거나 <a href="index.html#feed">글 목록</a>으로 돌아가 주세요.</p>';return}
+  const cat=CATS.find(c=>c.id===post.cat)||INTERVIEW;
+  document.title=`${post.title} | jiwon.log`;
+  document.getElementById('crumbCat').textContent='/'+cat.slug;
+  document.getElementById('pt').textContent=post.title;
+  let md;
+  try{const r=await fetch(`posts/${encodeURIComponent(post.id)}.md`);if(!r.ok)throw 0;md=await r.text()}
+  catch{art.innerHTML=`<p class="post-state">posts/${post.id}.md 파일을 읽지 못했어요.</p>`;return}
+  const words=md.replace(/```[\s\S]*?```/g,'').replace(/\s+/g,'').length;
+  const [y,m,d]=post.date.split('-').map(Number);
+  document.getElementById('meta').innerHTML=`<span>${y}년 ${m}월 ${d}일</span><span>${cat.name}</span><span>읽는 데 ${Math.max(1,Math.round(words/500))}분</span>`;
+  Counter.visit().catch(function(){});
+  Counter.view(post.id).then(function(n){const v=document.createElement('span');v.className='views';v.textContent='조회 '+Counter.fmt(n);document.getElementById('meta').appendChild(v)}).catch(function(){});
+  art.innerHTML=marked.parse(md,{gfm:true,breaks:true});
+  art.querySelectorAll('a[href]').forEach(a=>{if(/^https?:/.test(a.getAttribute('href'))){a.target='_blank';a.rel='noopener'}});
+  art.querySelectorAll('img').forEach(im=>{im.loading='lazy';im.referrerPolicy='no-referrer'});
+  if(post.tags&&post.tags.length)art.insertAdjacentHTML('beforeend',`<div class="tags">${post.tags.map(t=>`<span>#${t}</span>`).join('')}</div>`);
+  art.querySelectorAll('a[href^="#"]').forEach(a=>a.setAttribute('href',location.pathname+a.getAttribute('href')));
+  const hs=[...art.querySelectorAll('h2')];hs.forEach((h,k)=>h.id='s'+(k+1));
+  const toc=document.getElementById('toc');
+  if(!hs.length)toc.parentElement.hidden=true;
+  toc.innerHTML=hs.map(h=>`<li><a href="${location.pathname}#${h.id}">${h.textContent}</a></li>`).join('');
+  const links=[...toc.querySelectorAll('a')],prog=document.getElementById('prog');
+  addEventListener('scroll',()=>{const de=document.documentElement;prog.style.width=(de.scrollTop/(de.scrollHeight-de.clientHeight)*100)+'%';
+    let cur=0;hs.forEach((h,k)=>{if(h.getBoundingClientRect().top<140)cur=k});links.forEach((a,k)=>a.classList.toggle('on',k===cur))},{passive:true});
+  const same=POSTS.filter(q=>(q.cat==='interview')===(post.cat==='interview')),j=same.indexOf(post),older=same[j+1],newer=same[j-1],pn=document.getElementById('pn');
+  pn.innerHTML=(older?`<a href="p/${encodeURIComponent(older.id)}/"><span>이전 글</span><b>${older.title}</b></a>`:'<span></span>')+(newer?`<a href="p/${encodeURIComponent(newer.id)}/"><span>다음 글</span><b>${newer.title}</b></a>`:'');
+})();
+
+/* dithered banner: a slow log-rain over the incident building */
+(()=>{const cv=document.getElementById('bn'),c=cv.getContext('2d'),S=3;const o=document.createElement('canvas'),x=o.getContext('2d',{willReadFrequently:true});
+ const PAL=[[11,26,29],[20,58,51],[47,143,92],[94,255,136],[212,255,224]],B=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)/16);
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;let w,h,img,cols,R;
+ function size(){w=Math.ceil(cv.clientWidth/S);h=Math.ceil(cv.clientHeight/S);cv.width=o.width=w;cv.height=o.height=h;img=c.createImageData(w,h);
+   cols=Array.from({length:Math.ceil(w/4)},()=>({y:Math.random()*h,s:.2+Math.random()*.6,l:6+Math.random()*30}))}
+ size();addEventListener('resize',size);
+ function f(t){const gr=x.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#050505');gr.addColorStop(1,'#1a1a1a');x.fillStyle=gr;x.fillRect(0,0,w,h);
+   cols.forEach((k,i)=>{if(!reduce)k.y+=k.s;if(k.y-k.l>h)k.y=0;for(let j=0;j<k.l;j++){const v=Math.max(0,1-j/k.l)*120;x.fillStyle=`rgb(${v},${v},${v})`;if(Math.random()>.35)x.fillRect(i*4,k.y-j*3,2,2)}});
+   // building silhouette on the right
+   const bx=w*.68,bw=w*.14,by=h*.25;x.fillStyle='#2a2a2a';x.fillRect(bx,by,bw,h-by);x.fillRect(bx+bw/2,by-18,1,18);
+   for(let yy=by+5;yy<h;yy+=4)for(let xx=bx+2;xx<bx+bw-2;xx+=3){const on=((xx*7+yy*13)%11)<4;x.fillStyle=on?'#a0a0a0':'#3a3a3a';x.fillRect(xx,yy,2,2)}
+   const s=x.getImageData(0,0,w,h).data,d=img.data;
+   for(let y=0;y<h;y++)for(let X=0;X<w;X++){const i=(y*w+X)*4,v=s[i]/255*4;let b=v|0;if(v-b>B[((y&3)<<2)|(X&3)])b++;if(b>4)b=4;const p=PAL[b];d[i]=p[0];d[i+1]=p[1];d[i+2]=p[2];d[i+3]=255}
+   if(Math.sin(t/240)>-.4){const rx=Math.round(bx+bw*.3),ry=Math.round(by+h*.18);for(let a=0;a<3;a++)for(let b=0;b<4;b++){const i=((ry+a)*w+rx+b)*4;d[i]=255;d[i+1]=77;d[i+2]=61}}
+   c.putImageData(img,0,0);requestAnimationFrame(f)}
+ requestAnimationFrame(f)})();
+</script>
+</body>
+</html>

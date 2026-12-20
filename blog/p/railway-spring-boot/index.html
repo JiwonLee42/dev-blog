@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<base href="../../">
+<meta name="description" content="1인 백엔드로 빨리, 싸게 배포하려고 Railway를 골랐다. 멀티스테이지 Dockerfile, railway.toml, CLI로 dev/prod 오가기, 그리고 한 달 $10.39와 AWS 최소 구성 비교.">
+<link rel="canonical" href="https://jiwonlee42.github.io/dev-blog/p/railway-spring-boot/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="jiwon.log">
+<meta property="og:title" content="Railway로 Spring Boot 배포하기: Dockerfile, CLI, AWS 비용 비교">
+<meta property="og:description" content="1인 백엔드로 빨리, 싸게 배포하려고 Railway를 골랐다. 멀티스테이지 Dockerfile, railway.toml, CLI로 dev/prod 오가기, 그리고 한 달 $10.39와 AWS 최소 구성 비교.">
+<meta property="og:url" content="https://jiwonlee42.github.io/dev-blog/p/railway-spring-boot/">
+<meta property="article:published_time" content="2026-10-12">
+<meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"Railway로 Spring Boot 배포하기: Dockerfile, CLI, AWS 비용 비교","description":"1인 백엔드로 빨리, 싸게 배포하려고 Railway를 골랐다. 멀티스테이지 Dockerfile, railway.toml, CLI로 dev/prod 오가기, 그리고 한 달 $10.39와 AWS 최소 구성 비교.","datePublished":"2026-10-12","author":{"@type":"Person","name":"이지원"},"url":"https://jiwonlee42.github.io/dev-blog/p/railway-spring-boot/","keywords":"먹어도돼, Railway, Docker, 배포"}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Railway로 Spring Boot 배포하기: Dockerfile, CLI, AWS 비용 비교 | jiwon.log</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/wanteddev/wanted-sans@v1.0.3/packages/wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@latest/dist/galmuri.css">
+<link href="https://fonts.googleapis.com/css2?family=Doto:wght@700;900&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=12">
+<style>
+.progress{position:fixed;z-index:50;left:0;top:0;height:2px;width:0;background:var(--mint);box-shadow:0 0 10px var(--mint)}
+.banner{position:relative;height:340px;overflow:hidden;border-bottom:1px solid var(--line)}
+.banner canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.banner .scan{z-index:1}
+.post-head{position:relative;z-index:2;max-width:1200px;margin:0 auto;padding:0 32px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:36px}
+.crumb{font-family:var(--mono);font-size:13px;color:var(--mint);margin-bottom:14px}
+.crumb a{text-decoration:none;color:var(--mute)}.crumb a:hover{color:var(--mint)}
+.post-head h1{font-weight:600;font-size:clamp(34px,4.6vw,60px);line-height:1.15;letter-spacing:-.035em;color:var(--mint-pale);max-width:16em;text-shadow:0 2px 30px rgba(11,26,29,.9)}
+.meta{margin-top:16px;font-size:14px;color:var(--text);opacity:.75;display:flex;gap:18px;flex-wrap:wrap}
+.layout{max-width:1200px;margin:0 auto;padding:64px 32px 120px;display:grid;grid-template-columns:220px minmax(0,1fr);gap:72px}
+.toc{position:sticky;top:96px;align-self:start;font-size:14px}
+.toc p{font-family:var(--px);color:var(--mute);margin-bottom:12px;font-size:13px}
+.toc ol{list-style:none;border-left:1px solid var(--line)}
+.toc a{display:block;padding:6px 0 6px 14px;margin-left:-1px;border-left:1px solid transparent;text-decoration:none;color:var(--mute);line-height:1.45}
+.toc a:hover{color:var(--text)}
+.toc a.on{color:var(--mint);border-left-color:var(--mint)}
+article{max-width:68ch;font-size:18px;line-height:1.85;color:#d9eee2}
+article h2{font-family:var(--px);font-weight:400;font-size:26px;color:var(--mint);margin:64px 0 18px;line-height:1.3;scroll-margin-top:100px}
+article h2:first-child{margin-top:0}
+article h3{font-family:var(--px);font-weight:400;font-size:21px;color:var(--mint-pale);margin:42px 0 14px;line-height:1.35}
+article p{margin:0 0 22px}
+article ul,article ol{margin:0 0 26px;padding-left:26px}article li{padding-left:6px;margin:6px 0}article li::marker{color:var(--mint)}article blockquote{margin:28px 0;padding:14px 20px;border-left:2px solid var(--mint);background:rgba(94,255,136,.05);color:var(--mint-pale)}article hr{border:0;border-top:1px solid var(--line);margin:38px 0}
+article strong{color:var(--mint-pale);font-weight:650}
+article code{font-family:var(--mono);font-size:.86em;background:rgba(94,255,136,.08);color:var(--mint-pale);padding:2px 6px;border-radius:4px}
+article h4{font-size:18px;font-weight:650;color:var(--mint-pale);margin:30px 0 10px}
+article a{color:var(--mint);text-underline-offset:3px}
+article img{display:block;max-width:100%;height:auto;margin:28px auto;border:1px solid var(--line);border-radius:6px;background:#fff}
+article hr{border:0;border-top:1px dashed var(--line);margin:40px 0}
+article table{width:100%;border-collapse:collapse;margin:26px 0 30px;font-size:15px;line-height:1.6;display:block;overflow-x:auto}
+article th,article td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
+article th{background:rgba(94,255,136,.08);color:var(--mint-pale);font-weight:600;white-space:nowrap}
+article details{margin:0 0 12px;border:1px solid var(--line);border-radius:8px;background:rgba(17,37,41,.55)}
+article details[open]{border-color:rgba(94,255,136,.45)}
+article summary{cursor:pointer;list-style:none;padding:16px 48px 16px 20px;position:relative;font-weight:600;color:var(--mint-pale);line-height:1.55}
+article summary::-webkit-details-marker{display:none}
+article summary::after{content:"+";position:absolute;right:20px;top:14px;font-family:var(--mono);font-size:20px;color:var(--mint)}
+article details[open] summary::after{content:"−"}
+article summary:focus-visible{outline:2px solid var(--mint);outline-offset:-2px}
+article details>*:not(summary){margin-left:20px;margin-right:20px}
+article details>hr{margin:0 20px 18px;border-top-style:solid}
+article details>hr:last-of-type{display:none}
+article details>:last-child{margin-bottom:20px}
+pre:not([data-label]){padding-top:20px}
+.post-state{font-family:var(--mono);color:var(--mute)}
+.tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:56px;padding-top:24px;border-top:1px solid var(--line)}
+.tags span{font-family:var(--mono);font-size:12.5px;color:var(--mint);border:1px solid rgba(94,255,136,.35);border-radius:999px;padding:3px 10px}
+.lede{font-size:21px;line-height:1.7;color:var(--mint-pale);margin-bottom:40px}
+pre{position:relative;margin:28px 0 30px;background:#08151a;border:1px solid var(--line);border-radius:8px;padding:44px 22px 20px;overflow-x:auto;font-family:var(--mono);font-size:14px;line-height:1.75;color:#bfe3cf}
+pre::before{content:attr(data-label);position:absolute;top:12px;left:22px;font-size:11.5px;color:var(--mute)}
+pre code{background:none;padding:0;font-size:inherit;color:inherit}
+.k{color:#5eff88}.s{color:#ffd28a}.c{color:#5f7d78}.n{color:#8fd3ff}
+pre.log .e{color:#ff8a7d}pre.log .w{color:#ffd28a}pre.log .i{color:#5eff88}
+pre.log{border-color:rgba(255,77,61,.45)}
+.note{margin:32px 0;padding:20px 22px;border:1px solid rgba(94,255,136,.3);background:rgba(94,255,136,.05);position:relative}
+.note b{display:block;font-family:var(--px);font-weight:400;color:var(--mint);font-size:14px;margin-bottom:6px}
+.note p{margin:0;font-size:16px}
+.cross-wrap .cross{z-index:1}
+.next{max-width:1200px;margin:0 auto;padding:0 32px 120px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.next a{display:block;padding:26px;border:1px solid var(--line);text-decoration:none;transition:border-color .2s}
+.next a:hover{border-color:var(--mint)}
+.next span{font-family:var(--mono);font-size:12px;color:var(--mute)}
+.next b{display:block;font-size:20px;font-weight:600;color:var(--mint-pale);margin-top:8px;letter-spacing:-.02em}
+.next a:last-child{text-align:right}
+@media(max-width:900px){.layout{grid-template-columns:1fr;gap:20px;padding-top:40px}.toc{position:static}.next{grid-template-columns:1fr}.next a:last-child{text-align:left}.banner{height:300px}.post-head{padding:0 20px 28px}}
+</style>
+</head>
+<body>
+<div class="progress" id="prog"></div>
+<header class="pill" aria-label="사이트">
+  <a class="brand" href="index.html"><span class="glyph" aria-hidden="true"></span>jiwon.log</a>
+  <nav><a href="index.html#feed">글</a><a href="index.html#city">도시</a><a class="ext" href="https://jiwonlee42.github.io/portfolio_web/" target="_blank" rel="noopener">포트폴리오</a><a class="ext" href="https://github.com/JiwonLee42" target="_blank" rel="noopener">GitHub</a><a class="ext" href="https://velog.io/@jayaione_ele" target="_blank" rel="noopener">Velog</a></nav>
+</header>
+
+<div class="banner">
+  <canvas id="bn" aria-hidden="true"></canvas><div class="scan" aria-hidden="true"></div>
+  <div class="post-head">
+    <p class="crumb"><a href="index.html#city">~/city</a><span id="crumbCat">/infra</span></p>
+    <h1 id="pt">Railway로 Spring Boot 배포하기: Dockerfile, CLI, AWS 비용 비교</h1>
+    <p class="meta" id="meta"><span>2026년 10월 12일</span><span>인프라</span><span>읽는 데 10분</span></p>
+  </div>
+</div>
+
+<div class="layout">
+  <nav class="toc" aria-label="목차"><p>목차</p><ol id="toc"></ol></nav>
+  <article id="art"><p>서버 배포 방식을 AWS,GCP가 아닌 Railway를 선택한 이유와 사용 방법, 현재 배포된 앱을 배포 및 운영하는 방식에 대해서 간단하게 설명하려고 합니다!</p>
+<h2>배경</h2>
+<p>Spring Boot를 Railway에 올리는 글은 생각보다 많지 않다. Node.js나 Next.js 배포 글은 넘쳐나는데, JVM 기반 애플리케이션을 Dockerfile로 배포하고 CLI로 운영하는 과정을 정리한 글은 별로 없어서 초반에 공식문서에 의존하느라 힘들었던 기억이 있다.</p>
+<p>프로젝트를 Railway에 올리면서 겪은 걸 Dockerfile 작성, <code>railway.toml</code> 설정, CLI로 로그 보는 법, 그리고 AWS와의 비용 비교까지 한 번에 정리해본다.</p>
+<p>결론부터 말하면 개발 서버와 운영 서버를 따로 두고 돌려도 한 달에 커피 두어 잔 값이면 충분하다. 왜 그런지 숫자로 풀어보겠다.</p>
+<p>기술 스택을 SpringBoot로 선택했는데, 이번 프로젝트에서 중요하게 생각 한 건 가장 <strong>빠르고 적은 비용</strong>으로 배포하는 것이었다. 다른 대안도 있었지만, 1인 백엔드 개발을 하면서 운영하기 편하다고 생각해 선택하게 되었다.</p>
+<h2>1. 왜 Railway인가</h2>
+<p>Railway는 Git 저장소를 연결하면 빌드부터 배포, 헬스체크, 롤백까지 알아서 처리해주는 PaaS다. EC2 인스턴스를 띄우고 보안 그룹을 설정하고 ALB를 붙이고 RDS를 만드는 AWS의 초기 세팅 과정이 Railway에서는 대부분 생략된다. Dockerfile 하나만 저장소에 있으면 push할 때마다 이미지를 빌드해서 배포해주고, PostgreSQL 같은 DB도 서비스 추가 몇 번으로 붙는다.</p>
+<p>대신 AWS만큼 세밀한 제어는 안 된다..<br>VPC를 직접 설계하거나 여러 리전에 걸친 인프라를 구성하는 건 Railway의 영역이 아니다.<br>그래서 개인 프로젝트나 초기 스타트업처럼 <strong>빨리 배포하고 빨리 검증하는</strong> 단계에 잘 맞는다.</p>
+<h2>2. Spring Boot에 맞는  Dockerfile 작성하기</h2>
+<p>Railway는 저장소에 <code>Dockerfile</code>이 있으면 자동으로 감지해서 빌드한다.<br>Spring Boot는 이미지 크기와 빌드 속도를 위해 멀티스테이지 빌드 + Layered JAR 조합을 쓰는 게 정석이다.<br>Railway는 빌드 시간을 단축하는게 핵심이다.</p>
+<pre><code class="language-dockerfile"># syntax=docker/dockerfile:1
+
+# ---------- Build Stage ----------
+FROM gradle:9.4.1-jdk21-jammy AS build
+WORKDIR /app
+
+# Gradle 스크립트만 먼저 복사해서 의존성 레이어를 캐싱
+COPY gradlew settings.gradle.kts build.gradle.kts ./
+COPY gradle gradle
+RUN --mount=type=cache,target=/home/gradle/.gradle \
+    ./gradlew dependencies --no-daemon || true
+# 소스 복사 후 빌드 (여기서부터만 캐시가 깨짐)
+COPY src src
+ENV GRADLE_OPTS=&quot;-Xmx512m -Xms256m&quot;
+RUN --mount=type=cache,target=/home/gradle/.gradle \
+    ./gradlew bootJar --no-daemon -x test
+# JAR을 레이어별로 추출 (dependencies / spring-boot-loader / snapshot-dependencies / application)
+RUN java -Djarmode=layertools -jar build/libs/*.jar extract --destination extracted
+
+# ---------- Runtime Stage ----------
+FROM eclipse-temurin:21-jre-jammy
+WORKDIR /app
+
+RUN groupadd -r spring &amp;&amp; useradd -r -g spring spring
+USER spring
+
+COPY --from=build /app/extracted/dependencies/ ./
+COPY --from=build /app/extracted/spring-boot-loader/ ./
+COPY --from=build /app/extracted/snapshot-dependencies/ ./
+COPY --from=build /app/extracted/application/ ./
+
+EXPOSE 8080
+ENTRYPOINT [&quot;java&quot;, &quot;org.springframework.boot.loader.launch.JarLauncher&quot;]
+</code></pre>
+<ul>
+<li><strong>레이어 순서</strong>: Gradle 스크립트와 <code>gradle/</code> 디렉토리를 소스 코드보다 먼저 복사한다. 그래야 소스만 바뀌었을 때 의존성 다운로드 레이어가 재사용된다.</li>
+<li><strong>Layered JAR</strong>: Spring Boot 2.3+부터 지원하는 <code>layertools</code>로 외부 라이브러리와 애플리케이션 코드를 분리한다. 라이브러리는 거의 안 바뀌니까 재배포할 때마다 다시 받을 필요가 없다.</li>
+<li><strong>non-root 실행</strong>: 런타임 이미지는 별도 유저로 띄운다. 컨테이너가 뚫려도 권한 확산을 줄여준다.</li>
+</ul>
+<p>여기에 <code>.dockerignore</code>로 <code>build/</code>, <code>.gradle/</code>, 테스트 코드, 문서 파일을 제외하면 Railway로 올라가는 빌드 컨텍스트 자체가 작아져서 빌드 시작이 빨라진다.</p>
+<h2>3. <code>railway.toml</code>로 배포 설정 코드화하기</h2>
+<p>대시보드에서 클릭으로 설정할 수도 있지만, 헬스체크 경로나 재시작 정책 같은 값은 코드로 관리하는 게 낫다. 저장소 루트에 <code>railway.toml</code>을 두면 된다.</p>
+<pre><code class="language-toml">[build]
+builder = &quot;DOCKERFILE&quot;
+dockerfilePath = &quot;Dockerfile&quot;
+
+[deploy]
+startCommand = &quot;&quot;
+healthcheckPath = &quot;/actuator/health&quot;
+healthcheckTimeout = 300
+restartPolicyType = &quot;ON_FAILURE&quot;
+restartPolicyMaxRetries = 5
+overlapSeconds = 20
+drainingSeconds = 15
+
+# 환경별로 값을 다르게 줄 수도 있다
+[environments.production.deploy]
+restartPolicyMaxRetries = 10
+</code></pre>
+<ul>
+<li><code>healthcheckPath</code> / <code>healthcheckTimeout</code>: 이 경로가 200을 반환하기 전까지 새 배포를 라이브로 전환하지 않는다. Spring Boot는 기동이 느릴 수 있어서 기본 300초에서 시작하고, 로그를 보면서 조정하는 걸 추천한다.</li>
+<li><code>overlapSeconds</code> / <code>drainingSeconds</code>: 새 컨테이너가 뜬 직후 구버전을 바로 죽이지 않고 겹치는 시간, 그리고 기존 연결을 정리할 시간이다. 짧으면 배포 중 요청이 끊길 수 있다.</li>
+<li><code>restartPolicyType</code>: 비정상 종료 시 자동 재시작 여부. 운영 서버는 <code>ON_FAILURE</code>로 두는 게 일반적이다.</li>
+</ul>
+<blockquote>
+<p><strong>주의: <code>railway.toml</code>은 지금 deprecated 경로다.</strong> Railway는 2026년 중반부터 Config as Code(<code>railway.toml</code>/<code>railway.json</code>)를 Infrastructure as Code로 대체하는 중이고, 기존 파일은 <strong>2026-12-01</strong>까지만 읽힌다. 이 시점 이후로는 신규 서비스는 아예 Config as Code를 선택할 수 없다. 지금 새로 시작한다면 CLI의 <code>railway migrate</code> 명령으로 <code>.railway/railway.ts</code>로 옮기는 걸 염두에 두는 게 좋다.</p>
+<pre><code class="language-ts">// .railway/railway.ts
+import { defineRailway, service, postgres, project } from &quot;railway/iac&quot;;
+
+export default defineRailway((ctx) =&gt; {
+  const db = postgres(&quot;postgres&quot;);
+  const api = service(&quot;api&quot;, {
+    source: github(&quot;owner/repo&quot;),
+    env: { DATABASE_URL: db.env.DATABASE_URL },
+  });
+  return project(&quot;my-app&quot;, { resources: [api, db] });
+});
+</code></pre>
+<p><code>railway plan</code>으로 변경 사항을 미리 보고 <code>railway apply</code>로 반영하는 구조다. 아직 베타지만 방향은 명확하니 새 프로젝트라면 처음부터 이쪽으로 가는 것도 고려할 만하다.</p>
+</blockquote>
+<h2>4. CLI로 로그 보고 dev/prod 오가기</h2>
+<p>대시보드를 매번 열어서 로그를 확인하는 것보다 터미널에서 바로 보는 게 훨씬 빠르다. 자주 쓰는 흐름은 이렇다.</p>
+<pre><code class="language-bash"># 최초 1회: 로그인 + 프로젝트 연결
+railway login
+railway link
+
+# 지금 어떤 프로젝트/환경에 연결돼 있는지 확인
+railway status
+
+# 환경 전환 (dev ↔ production)
+railway environment          # 인터랙티브하게 선택
+railway environment production
+railway environment dev
+
+# 현재 연결된 환경의 배포 로그 스트리밍
+railway logs
+railway logs --build         # 빌드 로그만 보고 싶을 때
+railway logs -n 200          # 최근 200줄만
+
+# 특정 서비스를 지정해서 보고 싶으면
+railway logs -s api
+
+# DB 셸에 바로 붙기
+railway connect postgres
+
+# 로컬에서 Railway 환경변수를 그대로 주입해서 실행 (로컬 ↔ 운영 DB 연결 등)
+railway run ./gradlew bootRun
+railway shell                # 셸 자체에 환경변수 주입
+
+# 환경변수 확인/설정
+railway variables
+railway variables --set &quot;SPRING_PROFILES_ACTIVE=prod&quot;
+</code></pre>
+<p>실제로 자주 쓰는 패턴은 이렇다. 로컬에서 기능 개발하다가 <code>railway environment dev</code>로 전환한 뒤 <code>railway logs -s api</code>로 dev 서버 반응을 지켜본다. 배포가 끝나고 운영 반영을 확인할 때는 <code>railway environment production</code>으로 바꾸고 다시 <code>railway logs</code>를 띄운다. <code>-s</code>, <code>-e</code> 플래그로 서비스/환경을 매번 명시하면 전환 없이도 원하는 로그를 바로 볼 수 있어서, 두 환경을 자주 오가는 상황에서는 이 플래그 조합을 alias로 만들어두는 걸 추천한다.</p>
+<h2>5. 실제로 얼마 나오나 — AWS와 비교</h2>
+<h3>Railway는 실사용량만큼만 낸다</h3>
+<p>Railway Hobby 요금제는 월 $5 구독료에 $5 상당의 사용량이 포함돼 있다. 사용량이 $5를 넘지 않으면 구독료 $5만 청구되고, 넘으면 초과분만 추가로 청구된다. 사용량은 이렇게 계산된다.</p>
+<table>
+<thead>
+<tr>
+<th>항목</th>
+<th>단가</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>vCPU</td>
+<td>$20 / vCPU / 월</td>
+</tr>
+<tr>
+<td>RAM</td>
+<td>$10 / GB / 월</td>
+</tr>
+<tr>
+<td>Network Egress</td>
+<td>$0.05 / GB</td>
+</tr>
+<tr>
+<td>Volume 저장공간</td>
+<td>$0.15 / GB / 월</td>
+</tr>
+</tbody></table>
+<p>여기서 중요한 게 하나 있는데, <strong>같은 프로젝트 안에서 서비스끼리 주고받는 트래픽(예: API ↔ DB)은 egress 과금 대상이 아니다.</strong> <code>*.railway.internal</code> 도메인으로 통신하면 Railway 내부망을 타기 때문이다. 그래서 API 서버와 DB를 같은 프로젝트에 두면 외부로 나가는 트래픽만 신경 쓰면 된다.</p>
+<p>실제로 이 프로젝트를 dev/production 두 환경으로 한 달 내내 돌려본 청구 금액은 <strong>$10.39</strong>였다. API 서버와 PostgreSQL을 환경별로 각각 하나씩, 총 4개 서비스를 24시간 띄워놓은 상태에서 나온 실측치다. Hobby 요금제 기본료 $5에 포함된 크레딧을 다 쓰고도 초과분이 5달러 남짓밖에 안 나왔다는 뜻이다.</p>
+<p>즉 개발 서버와 운영 서버를 <strong>둘 다</strong> 24시간 띄워놔도 한 달에 만 원 남짓이면 끝난다는 얘기다.</p>
+<h3>AWS로 같은 걸 하면</h3>
+<p>가장 단순한 구성(EC2 + RDS + ALB) 하나만 잡아도 이렇다.</p>
+<table>
+<thead>
+<tr>
+<th>항목</th>
+<th>월 비용 (us-east-1 기준)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>EC2 t3.micro (On-Demand)</td>
+<td>약 $7.6</td>
+</tr>
+<tr>
+<td>RDS db.t3.micro (PostgreSQL)</td>
+<td>약 $21.9</td>
+</tr>
+<tr>
+<td>ALB (기본 요금만, LCU 사용량 제외)</td>
+<td>약 $16.4</td>
+</tr>
+<tr>
+<td><strong>환경 1세트 합계 (스토리지·트래픽 제외)</strong></td>
+<td><strong>약 $46</strong></td>
+</tr>
+</tbody></table>
+<p>여기에 RDS 스토리지, EBS 볼륨, 데이터 전송료, 프라이빗 서브넷을 쓴다면 NAT Gateway($30대/월 + 처리량 과금)까지 더해진다. 이 최소 구성만으로도 이미 Railway의 dev+production 합계보다 두 배 넘게 나온다. 여기에 dev 환경까지 하나 더 만들면 단순 계산으로도 월 $90~100대에 진입한다. 물론 dev용 인스턴스를 밤에 꺼두거나 스케줄링해서 줄이는 방법도 있지만, 그 자체가 별도의 운영 부담이다. Railway는 사용한 만큼만 자동으로 과금되기 때문에 그런 걸 신경 쓸 필요가 없다.</p>
+<p>정리하면, dev+production을 합쳐서 실제로 청구된 금액($10.39)은 AWS 최소 구성 <strong>한 환경</strong>의 비용(약 $46)에도 못 미친다. 같은 걸 AWS로 두 환경 만든다고 가정하면 대략 $92, 거의 9배 차이다. 트래픽이 커지고 세밀한 인프라 제어가 필요해지는 시점부터는 AWS 쪽 계산이 달라지겠지만, 포트폴리오·초기 서비스 단계에서는 Railway 쪽 비용 이점이 확실하다.</p>
+<h2>6. 장점 정리</h2>
+<ul>
+<li>Dockerfile 하나로 배포 파이프라인이 끝난다. VPC, 보안 그룹, ALB 리스너 룰 같은 걸 직접 만질 필요가 없다.</li>
+<li>같은 프로젝트 안의 서비스 간 통신은 내부망을 타서 egress 비용이 안 든다.</li>
+<li>CLI가 로그인, 링크, 로그 스트리밍, 환경 전환, DB 접속까지 커버해서 대시보드를 거의 안 열게 된다.</li>
+<li>사용한 만큼만 청구되는 구조라 dev/prod를 나눠도 부담이 적다.</li>
+<li>Dockerfile은 그대로 두고 나중에 ECR + ECS로 옮길 수 있어서, Railway로 시작했다가 AWS로 이전하는 경로도 막혀 있지 않다.</li>
+</ul>
+<h2>7. 주의할 점</h2>
+<ul>
+<li><strong>Serverless(구 App Sleeping) 옵션은 API 서버엔 끄는 걸 추천한다.</strong> 10분 이상 트래픽이 없으면 컨테이너가 잠들 수 있고, 깨어나는 첫 요청에서 502가 날 수도 있다. 인증 붙은 API처럼 응답 지연에 민감한 서비스는 기본적으로 Off로 두는 게 낫다.</li>
+<li><strong>헬스체크 타임아웃을 너무 짧게 잡으면 오탐이 난다.</strong> Spring Boot는 DB 커넥션 풀 초기화, Hibernate 부트스트랩 때문에 기동이 느릴 수 있다. 배포가 자꾸 실패로 뜬다면 타임아웃부터 늘려보고, 그래도 안 되면 배포 로그에서 어디서 멈추는지 먼저 확인한다.</li>
+<li><strong>시크릿은 Git에 올리지 말고 Railway Variables에서만 관리한다.</strong> <code>railway variables --set</code>으로 CLI에서도 바로 설정할 수 있다.</li>
+<li><strong><code>railway.toml</code>은 2026-12-01 이후 읽히지 않는다.</strong> 지금 새로 세팅한다면 Infrastructure as Code(<code>.railway/railway.ts</code>) 쪽으로 바로 가는 것도 고려할 만하다.</li>
+</ul>
+<h2>8. 마치며</h2>
+<p>Railway는 &quot;일단 배포해서 돌아가는 걸 보고 싶다&quot;는 단계에 최적화된 플랫폼이다. Dockerfile을 정성 들여 최적화하고, <code>railway.toml</code>(혹은 이제는 IaC)로 배포 조건을 코드화하고, CLI로 dev/prod를 오가며 로그를 보는 흐름만 익히면 AWS 대비 훨씬 적은 설정 비용으로 운영 서버 하나, 개발 서버 하나를 동시에 굴릴 수 있다. 트래픽이 커지면 그때 AWS나 다른 인프라로의 전환을 고민해도 늦지 않다.</p>
+<hr>
+<h3>참고 자료</h3>
+<ul>
+<li><a href="https://docs.railway.com/pricing/plans">Railway Pricing Plans</a></li>
+<li><a href="https://docs.railway.com/cli">Railway CLI 문서</a></li>
+<li><a href="https://docs.railway.com/config-as-code/reference">Railway Config as Code Reference</a></li>
+<li><a href="https://docs.railway.com/infrastructure-as-code/reference">Railway Infrastructure as Code Reference</a></li>
+<li><a href="https://docs.railway.com/networking/private-networking">Railway Private Networking</a></li>
+<li><a href="https://docs.railway.com/builds/dockerfiles">Railway Dockerfiles 문서</a></li>
+<li><a href="https://aws.amazon.com/rds/pricing/">AWS RDS Pricing</a></li>
+<li><a href="https://aws.amazon.com/elasticloadbalancing/pricing/">AWS Elastic Load Balancing Pricing</a></li>
+<li><a href="https://instances.vantage.sh/aws/rds/db.t3.micro">db.t3.micro pricing — Vantage</a></li>
+</ul>
+<div class="tags"><span>#먹어도돼</span><span>#Railway</span><span>#Docker</span><span>#배포</span></div></article>
+</div>
+
+<nav class="next" aria-label="다른 글" id="pn"></nav>
+
+<footer class="foot wrap">
+  <p class="wordmark px">jiwon.log</p>
+  <div class="foot-links"><a href="https://jiwonlee42.github.io/portfolio_web/" target="_blank" rel="noopener">포트폴리오</a><a href="https://github.com/JiwonLee42" target="_blank" rel="noopener">GitHub</a><a href="https://velog.io/@jayaione_ele" target="_blank" rel="noopener">Velog</a></div>
+</footer>
+
+<script>window.POST_ID="railway-spring-boot"</script>
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script src="posts.js?v=mxvuvswq"></script>
+<script src="data.js?v=5"></script>
+<script src="counter.js?v=1"></script>
+<script>
+(async()=>{
+  const q=new URLSearchParams(location.search).get('p');
+  // 예전 주소(?p= 쿼리)로 들어오면 글별 페이지로 옮긴다
+  if(!window.POST_ID&&q&&POSTS.some(p=>p.id===q)){location.replace(`p/${encodeURIComponent(q)}/`+location.hash);return}
+  const id=window.POST_ID||q||POSTS[0].id;
+  const i=POSTS.findIndex(p=>p.id===id),post=POSTS[i],art=document.getElementById('art');
+  if(!post){document.getElementById('pt').textContent='글을 찾을 수 없어요';art.innerHTML='<p class="post-state">주소를 확인하거나 <a href="index.html#feed">글 목록</a>으로 돌아가 주세요.</p>';return}
+  const cat=CATS.find(c=>c.id===post.cat)||INTERVIEW;
+  document.title=`${post.title} | jiwon.log`;
+  document.getElementById('crumbCat').textContent='/'+cat.slug;
+  document.getElementById('pt').textContent=post.title;
+  let md;
+  try{const r=await fetch(`posts/${encodeURIComponent(post.id)}.md`);if(!r.ok)throw 0;md=await r.text()}
+  catch{art.innerHTML=`<p class="post-state">posts/${post.id}.md 파일을 읽지 못했어요.</p>`;return}
+  const words=md.replace(/```[\s\S]*?```/g,'').replace(/\s+/g,'').length;
+  const [y,m,d]=post.date.split('-').map(Number);
+  document.getElementById('meta').innerHTML=`<span>${y}년 ${m}월 ${d}일</span><span>${cat.name}</span><span>읽는 데 ${Math.max(1,Math.round(words/500))}분</span>`;
+  Counter.visit().catch(function(){});
+  Counter.view(post.id).then(function(n){const v=document.createElement('span');v.className='views';v.textContent='조회 '+Counter.fmt(n);document.getElementById('meta').appendChild(v)}).catch(function(){});
+  art.innerHTML=marked.parse(md,{gfm:true,breaks:true});
+  art.querySelectorAll('a[href]').forEach(a=>{if(/^https?:/.test(a.getAttribute('href'))){a.target='_blank';a.rel='noopener'}});
+  art.querySelectorAll('img').forEach(im=>{im.loading='lazy';im.referrerPolicy='no-referrer'});
+  if(post.tags&&post.tags.length)art.insertAdjacentHTML('beforeend',`<div class="tags">${post.tags.map(t=>`<span>#${t}</span>`).join('')}</div>`);
+  art.querySelectorAll('a[href^="#"]').forEach(a=>a.setAttribute('href',location.pathname+a.getAttribute('href')));
+  const hs=[...art.querySelectorAll('h2')];hs.forEach((h,k)=>h.id='s'+(k+1));
+  const toc=document.getElementById('toc');
+  if(!hs.length)toc.parentElement.hidden=true;
+  toc.innerHTML=hs.map(h=>`<li><a href="${location.pathname}#${h.id}">${h.textContent}</a></li>`).join('');
+  const links=[...toc.querySelectorAll('a')],prog=document.getElementById('prog');
+  addEventListener('scroll',()=>{const de=document.documentElement;prog.style.width=(de.scrollTop/(de.scrollHeight-de.clientHeight)*100)+'%';
+    let cur=0;hs.forEach((h,k)=>{if(h.getBoundingClientRect().top<140)cur=k});links.forEach((a,k)=>a.classList.toggle('on',k===cur))},{passive:true});
+  const same=POSTS.filter(q=>(q.cat==='interview')===(post.cat==='interview')),j=same.indexOf(post),older=same[j+1],newer=same[j-1],pn=document.getElementById('pn');
+  pn.innerHTML=(older?`<a href="p/${encodeURIComponent(older.id)}/"><span>이전 글</span><b>${older.title}</b></a>`:'<span></span>')+(newer?`<a href="p/${encodeURIComponent(newer.id)}/"><span>다음 글</span><b>${newer.title}</b></a>`:'');
+})();
+
+/* dithered banner: a slow log-rain over the incident building */
+(()=>{const cv=document.getElementById('bn'),c=cv.getContext('2d'),S=3;const o=document.createElement('canvas'),x=o.getContext('2d',{willReadFrequently:true});
+ const PAL=[[11,26,29],[20,58,51],[47,143,92],[94,255,136],[212,255,224]],B=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)/16);
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;let w,h,img,cols,R;
+ function size(){w=Math.ceil(cv.clientWidth/S);h=Math.ceil(cv.clientHeight/S);cv.width=o.width=w;cv.height=o.height=h;img=c.createImageData(w,h);
+   cols=Array.from({length:Math.ceil(w/4)},()=>({y:Math.random()*h,s:.2+Math.random()*.6,l:6+Math.random()*30}))}
+ size();addEventListener('resize',size);
+ function f(t){const gr=x.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#050505');gr.addColorStop(1,'#1a1a1a');x.fillStyle=gr;x.fillRect(0,0,w,h);
+   cols.forEach((k,i)=>{if(!reduce)k.y+=k.s;if(k.y-k.l>h)k.y=0;for(let j=0;j<k.l;j++){const v=Math.max(0,1-j/k.l)*120;x.fillStyle=`rgb(${v},${v},${v})`;if(Math.random()>.35)x.fillRect(i*4,k.y-j*3,2,2)}});
+   // building silhouette on the right
+   const bx=w*.68,bw=w*.14,by=h*.25;x.fillStyle='#2a2a2a';x.fillRect(bx,by,bw,h-by);x.fillRect(bx+bw/2,by-18,1,18);
+   for(let yy=by+5;yy<h;yy+=4)for(let xx=bx+2;xx<bx+bw-2;xx+=3){const on=((xx*7+yy*13)%11)<4;x.fillStyle=on?'#a0a0a0':'#3a3a3a';x.fillRect(xx,yy,2,2)}
+   const s=x.getImageData(0,0,w,h).data,d=img.data;
+   for(let y=0;y<h;y++)for(let X=0;X<w;X++){const i=(y*w+X)*4,v=s[i]/255*4;let b=v|0;if(v-b>B[((y&3)<<2)|(X&3)])b++;if(b>4)b=4;const p=PAL[b];d[i]=p[0];d[i+1]=p[1];d[i+2]=p[2];d[i+3]=255}
+   if(Math.sin(t/240)>-.4){const rx=Math.round(bx+bw*.3),ry=Math.round(by+h*.18);for(let a=0;a<3;a++)for(let b=0;b<4;b++){const i=((ry+a)*w+rx+b)*4;d[i]=255;d[i+1]=77;d[i+2]=61}}
+   c.putImageData(img,0,0);requestAnimationFrame(f)}
+ requestAnimationFrame(f)})();
+</script>
+</body>
+</html>

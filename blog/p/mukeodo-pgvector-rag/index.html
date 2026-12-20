@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<base href="../../">
+<meta name="description" content="음식 하나를 문서 하나로 임베딩하고, 벡터 DB는 비슷한 food_id를 찾는 색인으로만 쓰는 구조. 의료성 서비스에서 벡터 검색을 어디까지 믿을지.">
+<link rel="canonical" href="https://jiwonlee42.github.io/dev-blog/p/mukeodo-pgvector-rag/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="jiwon.log">
+<meta property="og:title" content="먹어도돼 유사 음식 추천을 pgvector로 설계하기">
+<meta property="og:description" content="음식 하나를 문서 하나로 임베딩하고, 벡터 DB는 비슷한 food_id를 찾는 색인으로만 쓰는 구조. 의료성 서비스에서 벡터 검색을 어디까지 믿을지.">
+<meta property="og:url" content="https://jiwonlee42.github.io/dev-blog/p/mukeodo-pgvector-rag/">
+<meta property="article:published_time" content="2026-11-23">
+<meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"먹어도돼 유사 음식 추천을 pgvector로 설계하기","description":"음식 하나를 문서 하나로 임베딩하고, 벡터 DB는 비슷한 food_id를 찾는 색인으로만 쓰는 구조. 의료성 서비스에서 벡터 검색을 어디까지 믿을지.","datePublished":"2026-11-23","author":{"@type":"Person","name":"이지원"},"url":"https://jiwonlee42.github.io/dev-blog/p/mukeodo-pgvector-rag/","keywords":"먹어도돼, Spring AI, pgvector, RAG"}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>먹어도돼 유사 음식 추천을 pgvector로 설계하기 | jiwon.log</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/wanteddev/wanted-sans@v1.0.3/packages/wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@latest/dist/galmuri.css">
+<link href="https://fonts.googleapis.com/css2?family=Doto:wght@700;900&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=12">
+<style>
+.progress{position:fixed;z-index:50;left:0;top:0;height:2px;width:0;background:var(--mint);box-shadow:0 0 10px var(--mint)}
+.banner{position:relative;height:340px;overflow:hidden;border-bottom:1px solid var(--line)}
+.banner canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.banner .scan{z-index:1}
+.post-head{position:relative;z-index:2;max-width:1200px;margin:0 auto;padding:0 32px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:36px}
+.crumb{font-family:var(--mono);font-size:13px;color:var(--mint);margin-bottom:14px}
+.crumb a{text-decoration:none;color:var(--mute)}.crumb a:hover{color:var(--mint)}
+.post-head h1{font-weight:600;font-size:clamp(34px,4.6vw,60px);line-height:1.15;letter-spacing:-.035em;color:var(--mint-pale);max-width:16em;text-shadow:0 2px 30px rgba(11,26,29,.9)}
+.meta{margin-top:16px;font-size:14px;color:var(--text);opacity:.75;display:flex;gap:18px;flex-wrap:wrap}
+.layout{max-width:1200px;margin:0 auto;padding:64px 32px 120px;display:grid;grid-template-columns:220px minmax(0,1fr);gap:72px}
+.toc{position:sticky;top:96px;align-self:start;font-size:14px}
+.toc p{font-family:var(--px);color:var(--mute);margin-bottom:12px;font-size:13px}
+.toc ol{list-style:none;border-left:1px solid var(--line)}
+.toc a{display:block;padding:6px 0 6px 14px;margin-left:-1px;border-left:1px solid transparent;text-decoration:none;color:var(--mute);line-height:1.45}
+.toc a:hover{color:var(--text)}
+.toc a.on{color:var(--mint);border-left-color:var(--mint)}
+article{max-width:68ch;font-size:18px;line-height:1.85;color:#d9eee2}
+article h2{font-family:var(--px);font-weight:400;font-size:26px;color:var(--mint);margin:64px 0 18px;line-height:1.3;scroll-margin-top:100px}
+article h2:first-child{margin-top:0}
+article h3{font-family:var(--px);font-weight:400;font-size:21px;color:var(--mint-pale);margin:42px 0 14px;line-height:1.35}
+article p{margin:0 0 22px}
+article ul,article ol{margin:0 0 26px;padding-left:26px}article li{padding-left:6px;margin:6px 0}article li::marker{color:var(--mint)}article blockquote{margin:28px 0;padding:14px 20px;border-left:2px solid var(--mint);background:rgba(94,255,136,.05);color:var(--mint-pale)}article hr{border:0;border-top:1px solid var(--line);margin:38px 0}
+article strong{color:var(--mint-pale);font-weight:650}
+article code{font-family:var(--mono);font-size:.86em;background:rgba(94,255,136,.08);color:var(--mint-pale);padding:2px 6px;border-radius:4px}
+article h4{font-size:18px;font-weight:650;color:var(--mint-pale);margin:30px 0 10px}
+article a{color:var(--mint);text-underline-offset:3px}
+article img{display:block;max-width:100%;height:auto;margin:28px auto;border:1px solid var(--line);border-radius:6px;background:#fff}
+article hr{border:0;border-top:1px dashed var(--line);margin:40px 0}
+article table{width:100%;border-collapse:collapse;margin:26px 0 30px;font-size:15px;line-height:1.6;display:block;overflow-x:auto}
+article th,article td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
+article th{background:rgba(94,255,136,.08);color:var(--mint-pale);font-weight:600;white-space:nowrap}
+article details{margin:0 0 12px;border:1px solid var(--line);border-radius:8px;background:rgba(17,37,41,.55)}
+article details[open]{border-color:rgba(94,255,136,.45)}
+article summary{cursor:pointer;list-style:none;padding:16px 48px 16px 20px;position:relative;font-weight:600;color:var(--mint-pale);line-height:1.55}
+article summary::-webkit-details-marker{display:none}
+article summary::after{content:"+";position:absolute;right:20px;top:14px;font-family:var(--mono);font-size:20px;color:var(--mint)}
+article details[open] summary::after{content:"−"}
+article summary:focus-visible{outline:2px solid var(--mint);outline-offset:-2px}
+article details>*:not(summary){margin-left:20px;margin-right:20px}
+article details>hr{margin:0 20px 18px;border-top-style:solid}
+article details>hr:last-of-type{display:none}
+article details>:last-child{margin-bottom:20px}
+pre:not([data-label]){padding-top:20px}
+.post-state{font-family:var(--mono);color:var(--mute)}
+.tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:56px;padding-top:24px;border-top:1px solid var(--line)}
+.tags span{font-family:var(--mono);font-size:12.5px;color:var(--mint);border:1px solid rgba(94,255,136,.35);border-radius:999px;padding:3px 10px}
+.lede{font-size:21px;line-height:1.7;color:var(--mint-pale);margin-bottom:40px}
+pre{position:relative;margin:28px 0 30px;background:#08151a;border:1px solid var(--line);border-radius:8px;padding:44px 22px 20px;overflow-x:auto;font-family:var(--mono);font-size:14px;line-height:1.75;color:#bfe3cf}
+pre::before{content:attr(data-label);position:absolute;top:12px;left:22px;font-size:11.5px;color:var(--mute)}
+pre code{background:none;padding:0;font-size:inherit;color:inherit}
+.k{color:#5eff88}.s{color:#ffd28a}.c{color:#5f7d78}.n{color:#8fd3ff}
+pre.log .e{color:#ff8a7d}pre.log .w{color:#ffd28a}pre.log .i{color:#5eff88}
+pre.log{border-color:rgba(255,77,61,.45)}
+.note{margin:32px 0;padding:20px 22px;border:1px solid rgba(94,255,136,.3);background:rgba(94,255,136,.05);position:relative}
+.note b{display:block;font-family:var(--px);font-weight:400;color:var(--mint);font-size:14px;margin-bottom:6px}
+.note p{margin:0;font-size:16px}
+.cross-wrap .cross{z-index:1}
+.next{max-width:1200px;margin:0 auto;padding:0 32px 120px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.next a{display:block;padding:26px;border:1px solid var(--line);text-decoration:none;transition:border-color .2s}
+.next a:hover{border-color:var(--mint)}
+.next span{font-family:var(--mono);font-size:12px;color:var(--mute)}
+.next b{display:block;font-size:20px;font-weight:600;color:var(--mint-pale);margin-top:8px;letter-spacing:-.02em}
+.next a:last-child{text-align:right}
+@media(max-width:900px){.layout{grid-template-columns:1fr;gap:20px;padding-top:40px}.toc{position:static}.next{grid-template-columns:1fr}.next a:last-child{text-align:left}.banner{height:300px}.post-head{padding:0 20px 28px}}
+</style>
+</head>
+<body>
+<div class="progress" id="prog"></div>
+<header class="pill" aria-label="사이트">
+  <a class="brand" href="index.html"><span class="glyph" aria-hidden="true"></span>jiwon.log</a>
+  <nav><a href="index.html#feed">글</a><a href="index.html#city">도시</a><a class="ext" href="https://jiwonlee42.github.io/portfolio_web/" target="_blank" rel="noopener">포트폴리오</a><a class="ext" href="https://github.com/JiwonLee42" target="_blank" rel="noopener">GitHub</a><a class="ext" href="https://velog.io/@jayaione_ele" target="_blank" rel="noopener">Velog</a></nav>
+</header>
+
+<div class="banner">
+  <canvas id="bn" aria-hidden="true"></canvas><div class="scan" aria-hidden="true"></div>
+  <div class="post-head">
+    <p class="crumb"><a href="index.html#city">~/city</a><span id="crumbCat">/spring</span></p>
+    <h1 id="pt">먹어도돼 유사 음식 추천을 pgvector로 설계하기</h1>
+    <p class="meta" id="meta"><span>2026년 11월 23일</span><span>스프링</span><span>읽는 데 3분</span></p>
+  </div>
+</div>
+
+<div class="layout">
+  <nav class="toc" aria-label="목차"><p>목차</p><ol id="toc"></ol></nav>
+  <article id="art"><p>먹어도돼 홈에는 &quot;내가 기록한 음식과 비슷한 메뉴&quot; 추천이 있다. 처음에는 목업이었는데, 이걸 벡터 검색으로 실제 구현하기로 하고 Spring AI와 pgvector로 구조를 잡았다. 사흘 안에 끝내야 해서 범위를 좁히는 것부터 했다.</p>
+<h2>무엇을 벡터로 만드나</h2>
+<p><strong>음식 하나 = 문서 하나</strong>로 보고, 글로 된 정보를 한 덩어리 텍스트로 합쳐 임베딩한다.</p>
+<pre><code class="language-text">우동 / 면류 / 재료: 우동면, 가쓰오 육수, 유부, 대파 / 조리: 삶기·끓이기 / 특징: 국물, 담백, 기름기 적음
+</code></pre>
+<ul>
+<li>재료, 조리법처럼 글로 된 정보는 임베딩 텍스트에 넣는다</li>
+<li><code>food_id</code>, 카테고리, 조리 방식(튀김, 구이, 찜) 같은 구조화된 값은 벡터 테이블의 <strong>메타데이터 컬럼</strong>에 따로 둔다. 검색할 때 필터로 쓰기 위해서다</li>
+<li>원본은 계속 RDB의 <code>foods</code> 테이블이다. 벡터 DB는 <strong>비슷한 <code>food_id</code>를 찾아 주는 색인</strong>으로만 쓰고, 찾은 <code>food_id</code>로 DB를 다시 조회해 카드를 만든다</li>
+</ul>
+<p>레시피는 출처와 이용 조건이 문제가 될 수 있어서 식약처 공공데이터(조리식품 레시피 DB)를 쓰기로 했다.</p>
+<h2>할 수 있는 일</h2>
+<ol>
+<li><strong>유사 음식 찾기</strong>: &quot;우동과 비슷한 음식 4개&quot;. 홈 추천의 &quot;비슷한 면류 메뉴&quot; 같은 근거 문구를 실제 로직으로 만들 수 있다</li>
+<li><strong>자연어 검색과 RAG</strong>: &quot;기름기 적고 부드러운 저녁 메뉴&quot;로 물으면 관련 음식과 레시피를 찾아 LLM이 설명한다</li>
+<li><strong>판정 설명 보강</strong>: 음식을 판정할 때 재료와 조리법을 근거로 붙인다</li>
+</ol>
+<h2>벡터 유사도는 안전하다는 뜻이 아니다</h2>
+<p>가장 중요하게 정한 원칙이다. 먹어도돼는 위식도 역류 같은 질환이 있는 사람을 위한 서비스다. 벡터가 가깝다는 건 <strong>맛과 재료가 비슷하다</strong>는 뜻이지, <strong>먹어도 안전하다</strong>는 뜻이 아니다.</p>
+<ul>
+<li>안전 여부는 기존 판정 규칙과 DB 조건(튀김, 맵기, 카페인 제외 등)으로 거른다</li>
+<li>벡터 검색은 후보를 찾는 데만 쓴다</li>
+<li>LLM이 &quot;안전하다&quot;고 단정하는 구조는 만들지 않는다</li>
+</ul>
+<h2>먼저 정해야 했던 것</h2>
+<ul>
+<li><strong>임베딩 모델</strong>: 모델이 정해져야 <code>vector(N)</code> 차원이 정해진다. 테이블 설계가 여기에 묶인다</li>
+<li><strong>운영 DB에서 pgvector를 켤 수 있는지</strong>: 여기서 막히면 일정 전체가 흔들린다</li>
+<li><strong>공공데이터 레시피와 우리 <code>foods</code>를 어떻게 매칭할지</strong>: 이름이 다르면 <code>food_id</code>가 연결되지 않는다. 가장 큰 변수였다</li>
+</ul>
+<h2>공부 범위 좁히기</h2>
+<table>
+<thead>
+<tr>
+<th>순서</th>
+<th>주제</th>
+<th>목표</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>임베딩, 코사인 거리</td>
+<td>&quot;비슷한 텍스트는 벡터가 가깝다&quot;를 설명할 수 있기</td>
+</tr>
+<tr>
+<td>2</td>
+<td>pgvector (<code>vector(N)</code>, <code>&lt;=&gt;</code>, HNSW 인덱스)</td>
+<td>psql에서 직접 넣고 조회해 보기</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Spring AI <code>VectorStore</code>, <code>Document</code>, <code>EmbeddingModel</code></td>
+<td>문서 추가 → <code>similaritySearch</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>ChatClient</code> + RAG Advisor</td>
+<td>추천에 LLM 설명을 붙일 때만</td>
+</tr>
+</tbody></table>
+<p>청킹 최적화, 리랭킹, 하이브리드 검색, HNSW 튜닝, 벡터 DB 비교는 이번 범위에서 뺐다. 음식 하나가 짧은 문서 하나라 청킹을 고민할 필요도 적었다.</p>
+<h2>일정</h2>
+<ul>
+<li>1일차: 임베딩 모델과 공공데이터 키 확정, 로컬 pgvector 컨테이너로 SQL 실습, Flyway에 <code>CREATE EXTENSION vector</code> 추가</li>
+<li>2일차: 적재 배치(수집 → 텍스트 조합 → 임베딩 → 저장)와 <code>food_id</code> 연결</li>
+<li>3일차: 유사 음식 검색 서비스로 목업 교체, 안전 필터는 DB 조건으로, Testcontainers 이미지를 pgvector 이미지로 바꿔 테스트</li>
+<li>4일차: 여유분. LLM 설명 생성은 시간이 남을 때만</li>
+</ul>
+<h2>배운 것</h2>
+<ul>
+<li>벡터 DB를 원본 저장소로 쓰지 않는다. 비슷한 ID를 찾는 색인으로만 쓰면 구조가 단순해진다.</li>
+<li>의료성 서비스에서 AI는 후보를 찾는 역할까지만 맡긴다. 판정은 규칙이 한다.</li>
+<li>짧은 일정에서는 &quot;무엇을 안 배울지&quot;를 먼저 정한다.</li>
+</ul>
+<div class="tags"><span>#먹어도돼</span><span>#Spring AI</span><span>#pgvector</span><span>#RAG</span></div></article>
+</div>
+
+<nav class="next" aria-label="다른 글" id="pn"></nav>
+
+<footer class="foot wrap">
+  <p class="wordmark px">jiwon.log</p>
+  <div class="foot-links"><a href="https://jiwonlee42.github.io/portfolio_web/" target="_blank" rel="noopener">포트폴리오</a><a href="https://github.com/JiwonLee42" target="_blank" rel="noopener">GitHub</a><a href="https://velog.io/@jayaione_ele" target="_blank" rel="noopener">Velog</a></div>
+</footer>
+
+<script>window.POST_ID="mukeodo-pgvector-rag"</script>
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script src="posts.js?v=mxvuvswq"></script>
+<script src="data.js?v=5"></script>
+<script src="counter.js?v=1"></script>
+<script>
+(async()=>{
+  const q=new URLSearchParams(location.search).get('p');
+  // 예전 주소(?p= 쿼리)로 들어오면 글별 페이지로 옮긴다
+  if(!window.POST_ID&&q&&POSTS.some(p=>p.id===q)){location.replace(`p/${encodeURIComponent(q)}/`+location.hash);return}
+  const id=window.POST_ID||q||POSTS[0].id;
+  const i=POSTS.findIndex(p=>p.id===id),post=POSTS[i],art=document.getElementById('art');
+  if(!post){document.getElementById('pt').textContent='글을 찾을 수 없어요';art.innerHTML='<p class="post-state">주소를 확인하거나 <a href="index.html#feed">글 목록</a>으로 돌아가 주세요.</p>';return}
+  const cat=CATS.find(c=>c.id===post.cat)||INTERVIEW;
+  document.title=`${post.title} | jiwon.log`;
+  document.getElementById('crumbCat').textContent='/'+cat.slug;
+  document.getElementById('pt').textContent=post.title;
+  let md;
+  try{const r=await fetch(`posts/${encodeURIComponent(post.id)}.md`);if(!r.ok)throw 0;md=await r.text()}
+  catch{art.innerHTML=`<p class="post-state">posts/${post.id}.md 파일을 읽지 못했어요.</p>`;return}
+  const words=md.replace(/```[\s\S]*?```/g,'').replace(/\s+/g,'').length;
+  const [y,m,d]=post.date.split('-').map(Number);
+  document.getElementById('meta').innerHTML=`<span>${y}년 ${m}월 ${d}일</span><span>${cat.name}</span><span>읽는 데 ${Math.max(1,Math.round(words/500))}분</span>`;
+  Counter.visit().catch(function(){});
+  Counter.view(post.id).then(function(n){const v=document.createElement('span');v.className='views';v.textContent='조회 '+Counter.fmt(n);document.getElementById('meta').appendChild(v)}).catch(function(){});
+  art.innerHTML=marked.parse(md,{gfm:true,breaks:true});
+  art.querySelectorAll('a[href]').forEach(a=>{if(/^https?:/.test(a.getAttribute('href'))){a.target='_blank';a.rel='noopener'}});
+  art.querySelectorAll('img').forEach(im=>{im.loading='lazy';im.referrerPolicy='no-referrer'});
+  if(post.tags&&post.tags.length)art.insertAdjacentHTML('beforeend',`<div class="tags">${post.tags.map(t=>`<span>#${t}</span>`).join('')}</div>`);
+  art.querySelectorAll('a[href^="#"]').forEach(a=>a.setAttribute('href',location.pathname+a.getAttribute('href')));
+  const hs=[...art.querySelectorAll('h2')];hs.forEach((h,k)=>h.id='s'+(k+1));
+  const toc=document.getElementById('toc');
+  if(!hs.length)toc.parentElement.hidden=true;
+  toc.innerHTML=hs.map(h=>`<li><a href="${location.pathname}#${h.id}">${h.textContent}</a></li>`).join('');
+  const links=[...toc.querySelectorAll('a')],prog=document.getElementById('prog');
+  addEventListener('scroll',()=>{const de=document.documentElement;prog.style.width=(de.scrollTop/(de.scrollHeight-de.clientHeight)*100)+'%';
+    let cur=0;hs.forEach((h,k)=>{if(h.getBoundingClientRect().top<140)cur=k});links.forEach((a,k)=>a.classList.toggle('on',k===cur))},{passive:true});
+  const same=POSTS.filter(q=>(q.cat==='interview')===(post.cat==='interview')),j=same.indexOf(post),older=same[j+1],newer=same[j-1],pn=document.getElementById('pn');
+  pn.innerHTML=(older?`<a href="p/${encodeURIComponent(older.id)}/"><span>이전 글</span><b>${older.title}</b></a>`:'<span></span>')+(newer?`<a href="p/${encodeURIComponent(newer.id)}/"><span>다음 글</span><b>${newer.title}</b></a>`:'');
+})();
+
+/* dithered banner: a slow log-rain over the incident building */
+(()=>{const cv=document.getElementById('bn'),c=cv.getContext('2d'),S=3;const o=document.createElement('canvas'),x=o.getContext('2d',{willReadFrequently:true});
+ const PAL=[[11,26,29],[20,58,51],[47,143,92],[94,255,136],[212,255,224]],B=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)/16);
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;let w,h,img,cols,R;
+ function size(){w=Math.ceil(cv.clientWidth/S);h=Math.ceil(cv.clientHeight/S);cv.width=o.width=w;cv.height=o.height=h;img=c.createImageData(w,h);
+   cols=Array.from({length:Math.ceil(w/4)},()=>({y:Math.random()*h,s:.2+Math.random()*.6,l:6+Math.random()*30}))}
+ size();addEventListener('resize',size);
+ function f(t){const gr=x.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#050505');gr.addColorStop(1,'#1a1a1a');x.fillStyle=gr;x.fillRect(0,0,w,h);
+   cols.forEach((k,i)=>{if(!reduce)k.y+=k.s;if(k.y-k.l>h)k.y=0;for(let j=0;j<k.l;j++){const v=Math.max(0,1-j/k.l)*120;x.fillStyle=`rgb(${v},${v},${v})`;if(Math.random()>.35)x.fillRect(i*4,k.y-j*3,2,2)}});
+   // building silhouette on the right
+   const bx=w*.68,bw=w*.14,by=h*.25;x.fillStyle='#2a2a2a';x.fillRect(bx,by,bw,h-by);x.fillRect(bx+bw/2,by-18,1,18);
+   for(let yy=by+5;yy<h;yy+=4)for(let xx=bx+2;xx<bx+bw-2;xx+=3){const on=((xx*7+yy*13)%11)<4;x.fillStyle=on?'#a0a0a0':'#3a3a3a';x.fillRect(xx,yy,2,2)}
+   const s=x.getImageData(0,0,w,h).data,d=img.data;
+   for(let y=0;y<h;y++)for(let X=0;X<w;X++){const i=(y*w+X)*4,v=s[i]/255*4;let b=v|0;if(v-b>B[((y&3)<<2)|(X&3)])b++;if(b>4)b=4;const p=PAL[b];d[i]=p[0];d[i+1]=p[1];d[i+2]=p[2];d[i+3]=255}
+   if(Math.sin(t/240)>-.4){const rx=Math.round(bx+bw*.3),ry=Math.round(by+h*.18);for(let a=0;a<3;a++)for(let b=0;b<4;b++){const i=((ry+a)*w+rx+b)*4;d[i]=255;d[i+1]=77;d[i+2]=61}}
+   c.putImageData(img,0,0);requestAnimationFrame(f)}
+ requestAnimationFrame(f)})();
+</script>
+</body>
+</html>

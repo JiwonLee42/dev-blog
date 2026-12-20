@@ -1,4 +1,4 @@
-먹어도돼는 Railway에 배포하고, 메트릭은 OTLP push로 보낸다. 메트릭이 JVM에서 대시보드까지 가는 과정은 [메트릭 수집 글](post.html?p=spring-metrics-monitoring)에 정리했다. 이 글은 에러 추적 쪽 이야기다.
+먹어도돼는 Railway에 배포하고, 메트릭은 OTLP push로 보낸다. 메트릭이 JVM에서 대시보드까지 가는 과정은 [메트릭 수집 글](p/spring-metrics-monitoring/)에 정리했다. 이 글은 에러 추적 쪽 이야기다.
 
 ## 증상: Issues가 늘 비어 있다
 

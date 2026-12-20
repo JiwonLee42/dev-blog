@@ -3,12 +3,19 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>jiwon.log</title>
+<title>jiwon.log | 이지원의 기술 블로그</title>
+<meta name="description" content="이지원의 기술 블로그. 백엔드를 중심으로 AI, FastAPI, Android, React까지 프로젝트에서 부딪힌 문제와 공부한 내용을 기록합니다.">
+<link rel="canonical" href="https://jiwonlee42.github.io/dev-blog/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="jiwon.log">
+<meta property="og:title" content="jiwon.log | 이지원의 기술 블로그">
+<meta property="og:description" content="백엔드를 중심으로 AI, FastAPI, Android, React까지. 프로젝트에서 부딪힌 문제와 공부한 내용을 기록합니다.">
+<meta property="og:url" content="https://jiwonlee42.github.io/dev-blog/">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/wanteddev/wanted-sans@v1.0.3/packages/wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@latest/dist/galmuri.css">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Doto:wght@700;900&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=11">
+<link rel="stylesheet" href="style.css?v=12">
 </head>
 <body>
 
@@ -90,9 +97,9 @@
   <div class="foot-links"><a href="https://jiwonlee42.github.io/portfolio_web/" target="_blank" rel="noopener">포트폴리오</a><a href="https://github.com/JiwonLee42" target="_blank" rel="noopener">GitHub</a><a href="https://velog.io/@jayaione_ele" target="_blank" rel="noopener">Velog</a><a href="#">RSS</a></div>
 </footer>
 
-<script src="posts.js?v=mxvul1y5"></script>
+<script src="posts.js?v=mxvuvswq"></script>
 <script src="data.js?v=5"></script>
-<script src="city.js?v=6"></script>
+<script src="city.js?v=7"></script>
 <script src="counter.js?v=1"></script>
 <script>
 Counter.visit().then(function(v){
@@ -106,7 +113,7 @@ Counter.visit().then(function(v){
 const rowsEl=document.getElementById('rows'),tabsEl=document.getElementById('tabs');
 const all=CATS.flatMap(c=>c.posts.map(p=>({...p,cat:c}))).sort((a,b)=>b.date.localeCompare(a.date));
 const recentRows=document.getElementById('recentRows'),moreRecent=document.getElementById('moreRecent');
-function postCard(p,cls=''){return `<li class="${cls}"><a class="row" href="post.html?p=${encodeURIComponent(p.id)}"><span class="cat">~/${p.cat.slug}</span><time>${p.date}</time><span class="t"><b>${p.title}</b><small>${p.sum}</small></span><span class="rt" aria-hidden="true">→</span></a></li>`}
+function postCard(p,cls=''){return `<li class="${cls}"><a class="row" href="p/${encodeURIComponent(p.id)}/"><span class="cat">~/${p.cat.slug}</span><time>${p.date}</time><span class="t"><b>${p.title}</b><small>${p.sum}</small></span><span class="rt" aria-hidden="true">→</span></a></li>`}
 recentRows.innerHTML=all.slice(0,4).map(p=>postCard(p)).join('');
 moreRecent.addEventListener('click',()=>{moreRecent.classList.toggle('on');recentRows.classList.toggle('expanded');const expanded=recentRows.classList.contains('expanded');moreRecent.innerHTML=expanded?'최근 글 접기 <span>↥</span>':'전체 글 더보기 <span>↗</span>';recentRows.innerHTML=(expanded?all:all.slice(0,4)).map(p=>postCard(p)).join('')});
 const categoryMore=document.getElementById('categoryMore');
@@ -124,7 +131,7 @@ setTab('all');
 
 /* ---------- interview ---------- */
 (()=>{const qs=POSTS.filter(p=>p.cat==='interview'),grid=document.getElementById('qaGrid');let total=0;
-grid.innerHTML=qs.map(p=>`<li><a href="post.html?p=${encodeURIComponent(p.id)}"><b>${p.title}</b><span class="qa-n" data-n="${p.id}"></span><ul class="qa-pre" data-q="${p.id}"></ul></a></li>`).join('');
+grid.innerHTML=qs.map(p=>`<li><a href="p/${encodeURIComponent(p.id)}/"><b>${p.title}</b><span class="qa-n" data-n="${p.id}"></span><ul class="qa-pre" data-q="${p.id}"></ul></a></li>`).join('');
 qs.forEach(p=>fetch(`posts/${encodeURIComponent(p.id)}.md`).then(r=>r.text()).then(md=>{const q=[...md.matchAll(/<summary>([\s\S]*?)<\/summary>/g)].map(m=>m[1].trim());total+=q.length;
   grid.querySelector(`[data-n="${p.id}"]`).textContent=`질문 ${q.length}개`;
   const esc=t=>t.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));

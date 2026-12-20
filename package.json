@@ -1,0 +1,7 @@
+{
+  "name": "jiwon-log",
+  "private": true,
+  "description": "옵시디언 글을 블로그로 발행하는 스크립트",
+  "scripts": { "publish": "node publish.mjs" },
+  "dependencies": { "marked": "12.0.2" }
+}

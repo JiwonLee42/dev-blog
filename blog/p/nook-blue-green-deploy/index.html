@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<base href="../../">
+<meta name="description" content="배포할 때마다 502가 나던 원인 세 가지와, 블루그린이 사실상 매번 blue만 새로 띄우고 있던 이유를 정리했다.">
+<link rel="canonical" href="https://jiwonlee42.github.io/dev-blog/p/nook-blue-green-deploy/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="jiwon.log">
+<meta property="og:title" content="누크 블루그린 배포에서 만난 502와 사라지는 상태 파일">
+<meta property="og:description" content="배포할 때마다 502가 나던 원인 세 가지와, 블루그린이 사실상 매번 blue만 새로 띄우고 있던 이유를 정리했다.">
+<meta property="og:url" content="https://jiwonlee42.github.io/dev-blog/p/nook-blue-green-deploy/">
+<meta property="article:published_time" content="2026-09-09">
+<meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"누크 블루그린 배포에서 만난 502와 사라지는 상태 파일","description":"배포할 때마다 502가 나던 원인 세 가지와, 블루그린이 사실상 매번 blue만 새로 띄우고 있던 이유를 정리했다.","datePublished":"2026-09-09","author":{"@type":"Person","name":"이지원"},"url":"https://jiwonlee42.github.io/dev-blog/p/nook-blue-green-deploy/","keywords":"누크, Nginx, Docker, 배포"}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>누크 블루그린 배포에서 만난 502와 사라지는 상태 파일 | jiwon.log</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/wanteddev/wanted-sans@v1.0.3/packages/wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@latest/dist/galmuri.css">
+<link href="https://fonts.googleapis.com/css2?family=Doto:wght@700;900&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=12">
+<style>
+.progress{position:fixed;z-index:50;left:0;top:0;height:2px;width:0;background:var(--mint);box-shadow:0 0 10px var(--mint)}
+.banner{position:relative;height:340px;overflow:hidden;border-bottom:1px solid var(--line)}
+.banner canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.banner .scan{z-index:1}
+.post-head{position:relative;z-index:2;max-width:1200px;margin:0 auto;padding:0 32px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:36px}
+.crumb{font-family:var(--mono);font-size:13px;color:var(--mint);margin-bottom:14px}
+.crumb a{text-decoration:none;color:var(--mute)}.crumb a:hover{color:var(--mint)}
+.post-head h1{font-weight:600;font-size:clamp(34px,4.6vw,60px);line-height:1.15;letter-spacing:-.035em;color:var(--mint-pale);max-width:16em;text-shadow:0 2px 30px rgba(11,26,29,.9)}
+.meta{margin-top:16px;font-size:14px;color:var(--text);opacity:.75;display:flex;gap:18px;flex-wrap:wrap}
+.layout{max-width:1200px;margin:0 auto;padding:64px 32px 120px;display:grid;grid-template-columns:220px minmax(0,1fr);gap:72px}
+.toc{position:sticky;top:96px;align-self:start;font-size:14px}
+.toc p{font-family:var(--px);color:var(--mute);margin-bottom:12px;font-size:13px}
+.toc ol{list-style:none;border-left:1px solid var(--line)}
+.toc a{display:block;padding:6px 0 6px 14px;margin-left:-1px;border-left:1px solid transparent;text-decoration:none;color:var(--mute);line-height:1.45}
+.toc a:hover{color:var(--text)}
+.toc a.on{color:var(--mint);border-left-color:var(--mint)}
+article{max-width:68ch;font-size:18px;line-height:1.85;color:#d9eee2}
+article h2{font-family:var(--px);font-weight:400;font-size:26px;color:var(--mint);margin:64px 0 18px;line-height:1.3;scroll-margin-top:100px}
+article h2:first-child{margin-top:0}
+article h3{font-family:var(--px);font-weight:400;font-size:21px;color:var(--mint-pale);margin:42px 0 14px;line-height:1.35}
+article p{margin:0 0 22px}
+article ul,article ol{margin:0 0 26px;padding-left:26px}article li{padding-left:6px;margin:6px 0}article li::marker{color:var(--mint)}article blockquote{margin:28px 0;padding:14px 20px;border-left:2px solid var(--mint);background:rgba(94,255,136,.05);color:var(--mint-pale)}article hr{border:0;border-top:1px solid var(--line);margin:38px 0}
+article strong{color:var(--mint-pale);font-weight:650}
+article code{font-family:var(--mono);font-size:.86em;background:rgba(94,255,136,.08);color:var(--mint-pale);padding:2px 6px;border-radius:4px}
+article h4{font-size:18px;font-weight:650;color:var(--mint-pale);margin:30px 0 10px}
+article a{color:var(--mint);text-underline-offset:3px}
+article img{display:block;max-width:100%;height:auto;margin:28px auto;border:1px solid var(--line);border-radius:6px;background:#fff}
+article hr{border:0;border-top:1px dashed var(--line);margin:40px 0}
+article table{width:100%;border-collapse:collapse;margin:26px 0 30px;font-size:15px;line-height:1.6;display:block;overflow-x:auto}
+article th,article td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
+article th{background:rgba(94,255,136,.08);color:var(--mint-pale);font-weight:600;white-space:nowrap}
+article details{margin:0 0 12px;border:1px solid var(--line);border-radius:8px;background:rgba(17,37,41,.55)}
+article details[open]{border-color:rgba(94,255,136,.45)}
+article summary{cursor:pointer;list-style:none;padding:16px 48px 16px 20px;position:relative;font-weight:600;color:var(--mint-pale);line-height:1.55}
+article summary::-webkit-details-marker{display:none}
+article summary::after{content:"+";position:absolute;right:20px;top:14px;font-family:var(--mono);font-size:20px;color:var(--mint)}
+article details[open] summary::after{content:"−"}
+article summary:focus-visible{outline:2px solid var(--mint);outline-offset:-2px}
+article details>*:not(summary){margin-left:20px;margin-right:20px}
+article details>hr{margin:0 20px 18px;border-top-style:solid}
+article details>hr:last-of-type{display:none}
+article details>:last-child{margin-bottom:20px}
+pre:not([data-label]){padding-top:20px}
+.post-state{font-family:var(--mono);color:var(--mute)}
+.tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:56px;padding-top:24px;border-top:1px solid var(--line)}
+.tags span{font-family:var(--mono);font-size:12.5px;color:var(--mint);border:1px solid rgba(94,255,136,.35);border-radius:999px;padding:3px 10px}
+.lede{font-size:21px;line-height:1.7;color:var(--mint-pale);margin-bottom:40px}
+pre{position:relative;margin:28px 0 30px;background:#08151a;border:1px solid var(--line);border-radius:8px;padding:44px 22px 20px;overflow-x:auto;font-family:var(--mono);font-size:14px;line-height:1.75;color:#bfe3cf}
+pre::before{content:attr(data-label);position:absolute;top:12px;left:22px;font-size:11.5px;color:var(--mute)}
+pre code{background:none;padding:0;font-size:inherit;color:inherit}
+.k{color:#5eff88}.s{color:#ffd28a}.c{color:#5f7d78}.n{color:#8fd3ff}
+pre.log .e{color:#ff8a7d}pre.log .w{color:#ffd28a}pre.log .i{color:#5eff88}
+pre.log{border-color:rgba(255,77,61,.45)}
+.note{margin:32px 0;padding:20px 22px;border:1px solid rgba(94,255,136,.3);background:rgba(94,255,136,.05);position:relative}
+.note b{display:block;font-family:var(--px);font-weight:400;color:var(--mint);font-size:14px;margin-bottom:6px}
+.note p{margin:0;font-size:16px}
+.cross-wrap .cross{z-index:1}
+.next{max-width:1200px;margin:0 auto;padding:0 32px 120px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.next a{display:block;padding:26px;border:1px solid var(--line);text-decoration:none;transition:border-color .2s}
+.next a:hover{border-color:var(--mint)}
+.next span{font-family:var(--mono);font-size:12px;color:var(--mute)}
+.next b{display:block;font-size:20px;font-weight:600;color:var(--mint-pale);margin-top:8px;letter-spacing:-.02em}
+.next a:last-child{text-align:right}
+@media(max-width:900px){.layout{grid-template-columns:1fr;gap:20px;padding-top:40px}.toc{position:static}.next{grid-template-columns:1fr}.next a:last-child{text-align:left}.banner{height:300px}.post-head{padding:0 20px 28px}}
+</style>
+</head>
+<body>
+<div class="progress" id="prog"></div>
+<header class="pill" aria-label="사이트">
+  <a class="brand" href="index.html"><span class="glyph" aria-hidden="true"></span>jiwon.log</a>
+  <nav><a href="index.html#feed">글</a><a href="index.html#city">도시</a><a class="ext" href="https://jiwonlee42.github.io/portfolio_web/" target="_blank" rel="noopener">포트폴리오</a><a class="ext" href="https://github.com/JiwonLee42" target="_blank" rel="noopener">GitHub</a><a class="ext" href="https://velog.io/@jayaione_ele" target="_blank" rel="noopener">Velog</a></nav>
+</header>
+
+<div class="banner">
+  <canvas id="bn" aria-hidden="true"></canvas><div class="scan" aria-hidden="true"></div>
+  <div class="post-head">
+    <p class="crumb"><a href="index.html#city">~/city</a><span id="crumbCat">/infra</span></p>
+    <h1 id="pt">누크 블루그린 배포에서 만난 502와 사라지는 상태 파일</h1>
+    <p class="meta" id="meta"><span>2026년 9월 9일</span><span>인프라</span><span>읽는 데 5분</span></p>
+  </div>
+</div>
+
+<div class="layout">
+  <nav class="toc" aria-label="목차"><p>목차</p><ol id="toc"></ol></nav>
+  <article id="art"><p>누크는 Nginx 뒤에 <code>app-blue</code>, <code>app-green</code> 두 컨테이너를 두고 블루그린으로 배포한다. 구조는 단순하다.</p>
+<pre><code class="language-text">클라이언트 → Nginx → app-blue 또는 app-green
+</code></pre>
+<p><code>nginx/conf.d/active.conf</code>가 &quot;지금 트래픽이 어느 색으로 가는지&quot;를 들고 있고, <code>deploy.sh</code>는 이렇게 동작하도록 짰다.</p>
+<ol>
+<li><code>active.conf</code>를 읽어서 현재 색(current)을 파악한다</li>
+<li>반대 색(target)에 새 이미지로 컨테이너를 띄운다</li>
+<li>헬스체크가 통과할 때까지 기다린다</li>
+<li><code>active.conf</code>를 target으로 바꾸고 <code>nginx -s reload</code>로 트래픽을 넘긴다</li>
+<li>잠깐 뒤 current(구버전) 컨테이너를 정지한다</li>
+</ol>
+<p>로직 자체는 맞았는데, 실제로는 두 번에 걸쳐 문제가 터졌다.</p>
+<h2>1차: 배포할 때마다 502</h2>
+<h3>증상</h3>
+<p>배포할 때마다 502가 났고, Nginx 로그에는 이런 에러가 찍혔다.</p>
+<pre><code class="language-text">connect() failed (113: Host is unreachable) while connecting to upstream
+nook-app-green-dev could not be resolved (2: Server failure)
+</code></pre>
+<h3>원인 1. 매 배포마다 Nginx가 재시작됐다</h3>
+<p><code>deploy.sh</code> 첫 단계에서 Nginx까지 포함해 전체 서비스를 <code>up -d</code>로 올리고 있었다.</p>
+<pre><code class="language-bash"># 문제
+docker compose up -d nginx redis npm npm_db ...
+</code></pre>
+<p>Docker Compose는 서비스 정의가 달라지면 컨테이너를 다시 만든다. Nginx가 다시 뜨면서 컨테이너 IP를 새로 캐싱하고, 그 뒤 app 컨테이너가 재생성되며 IP가 바뀌면 Nginx는 이미 죽은 IP로 요청을 보낸다. 그게 502였다.</p>
+<p><strong>해결:</strong> 배포 스크립트에서 Nginx를 빼고, Nginx 같은 인프라 컨테이너 생성은 <code>init.sh</code>로 분리했다. 배포는 Nginx를 절대 건드리지 않고 <code>reload</code>만 한다.</p>
+<h3>원인 2. DNS에 등록되기 전에 reload했다</h3>
+<p>헬스체크는 IP로 직접 접근해서 통과했다. 그런데 그 시점에는 Docker 내부 DNS에 새 컨테이너 이름이 아직 등록되지 않은 경우가 있었다.</p>
+<pre><code class="language-text">헬스체크 성공 (IP 직접 접근)
+       ↓
+nginx reload
+       ↓
+Docker DNS에 컨테이너 미등록 → Server failure (2)
+</code></pre>
+<p><strong>해결:</strong> Nginx 컨테이너 안에서 컨테이너 이름으로 헬스체크를 한 번 더 한다. 이게 통과하면 Nginx가 실제로 그 이름을 찾을 수 있다는 뜻이다.</p>
+<pre><code class="language-bash">docker exec nook-nginx-dev wget -q -O /dev/null \
+  &quot;http://nook-app-$TARGET-dev:8080/actuator/health&quot;
+</code></pre>
+<h3>원인 3. nginx alpine 이미지에는 nslookup이 없다</h3>
+<p>처음에는 DNS 확인을 <code>nslookup</code>으로 하려다 실패했다. alpine 이미지에 없기 때문이다. 이미지 안에 있는 <code>wget</code>으로 바꿨다.</p>
+<h3>바뀐 deploy.sh</h3>
+<table>
+<thead>
+<tr>
+<th>단계</th>
+<th>변경 전</th>
+<th>변경 후</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>Nginx 포함 전체 <code>up</code></td>
+<td>Redis 실행만 확인</td>
+</tr>
+<tr>
+<td>3</td>
+<td>헬스체크 성공 시 바로 진행</td>
+<td>헬스체크 성공 후 <code>sleep 3</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td>바로 conf 수정 + reload</td>
+<td>Nginx 안에서 이름으로 확인한 뒤 reload</td>
+</tr>
+<tr>
+<td>4</td>
+<td>reload 후 바로 진행</td>
+<td>reload 후 <code>sleep 2</code></td>
+</tr>
+</tbody></table>
+<p>같이 손본 것도 있다.</p>
+<ul>
+<li><code>active.conf</code>의 resolver 캐시를 <code>valid=10s</code>에서 <code>valid=2s</code>로 줄였다.</li>
+<li><code>~/.docker/config.json</code>에 ECR 인증 정보가 평문으로 저장된다는 경고가 떠서, <code>amazon-ecr-credential-helper</code>와 EC2 IAM Role로 바꿨다.</li>
+</ul>
+<p>한 번은 Nginx가 <code>active.conf</code>와 함께 예전 <code>default.conf</code>까지 읽고 있어서, 로그에 옛날 고정 IP upstream이 계속 찍힌 적도 있다. <code>conf.d</code> 안에 남은 설정 파일도 같이 로드된다는 걸 이때 알았다.</p>
+<h2>2차: 블루그린인데 매번 blue만 뜬다</h2>
+<p>502가 사라진 뒤에도 이상한 점이 있었다. 서버를 보면 blue 없이 green만 떠 있거나, 트래픽을 받지 않는 예전 컨테이너가 정지되지 않고 남아 있었다.</p>
+<h3>원인: 상태 파일이 git 안에 있었다</h3>
+<p><code>active.conf</code>가 git 저장소 안(<code>nginx/conf.d/active.conf</code>)에 있었고, 운영 배포 워크플로우는 매번 이 순서로 돌았다.</p>
+<ol>
+<li>배포 설정 동기화: <code>nginx/</code> 폴더 전체를 git에서 서버로 복사한다 (덮어쓰기)</li>
+<li><code>deploy.sh</code> 실행: <code>active.conf</code>를 읽어서 판단한다</li>
+</ol>
+<p>1번에서 <code>active.conf</code>가 <strong>git에 커밋된 초기값 <code>blue</code>로 매번 리셋</strong>됐다. 직전 배포에서 green으로 전환해 놨어도, 다음 배포가 시작되자마자 그 기록이 지워진다.</p>
+<p>그러면 <code>deploy.sh</code>는 매번 이렇게 착각한다.</p>
+<blockquote>
+<p>active.conf에는 blue가 활성이라고 써 있는데, blue 컨테이너가 안 떠 있네? 첫 배포인가 보다.</p>
+</blockquote>
+<p>그래서 <code>current</code>가 빈 값이 되고, <strong>항상 blue에만 새로 배포</strong>했다. &quot;이전 컨테이너 정지&quot; 단계는 <code>current</code>가 있을 때만 돌기 때문에 통째로 건너뛰었다. 결국 전환이 아니라 매번 blue를 새로 찍어내는 셈이었고, 직전 컨테이너는 트래픽만 안 받은 채 계속 남았다.</p>
+<h3>해결: 상태는 배포가 덮어쓰지 않는 곳에</h3>
+<p><code>active.conf</code>를 git 저장소 밖, 서버의 <code>$HOME/.deploy-state/nook-prod/active.conf</code>로 옮겼다. 설정 동기화 단계가 건드리지 않는 경로라서, <code>deploy.sh</code>가 마지막에 쓴 상태가 다음 배포까지 그대로 남는다.</p>
+<p>git에는 <code>active.conf.default</code>라는 이름으로 초기값만 남겨 두고, 서버에 상태 파일이 아예 없을 때(진짜 첫 배포) 한 번만 복사해 쓴다.</p>
+<p>다만 이 수정이 들어가기 전까지는 진짜 활성 상태가 어디에도 기록된 적이 없었다. 그래서 그때 실제로 떠 있던 green을 새 상태 파일에 한 번 직접 적어 줬다. 그렇지 않으면 그 배포 한 번은 또 첫 배포로 착각한다.</p>
+<h2>배운 것</h2>
+<ul>
+<li>배포 스크립트는 바꿀 것만 건드려야 한다. Nginx처럼 계속 떠 있어야 하는 컨테이너는 배포와 분리한다.</li>
+<li>&quot;헬스체크 통과&quot;와 &quot;프록시가 그 컨테이너를 찾을 수 있다&quot;는 다른 조건이다. 확인은 프록시가 보는 방식 그대로 한다.</li>
+<li>배포가 남기는 <strong>상태</strong>와 git이 관리하는 <strong>설정</strong>은 같은 곳에 두면 안 된다. 설정 동기화가 상태를 지워 버린다.</li>
+</ul>
+<div class="tags"><span>#누크</span><span>#Nginx</span><span>#Docker</span><span>#배포</span></div></article>
+</div>
+
+<nav class="next" aria-label="다른 글" id="pn"></nav>
+
+<footer class="foot wrap">
+  <p class="wordmark px">jiwon.log</p>
+  <div class="foot-links"><a href="https://jiwonlee42.github.io/portfolio_web/" target="_blank" rel="noopener">포트폴리오</a><a href="https://github.com/JiwonLee42" target="_blank" rel="noopener">GitHub</a><a href="https://velog.io/@jayaione_ele" target="_blank" rel="noopener">Velog</a></div>
+</footer>
+
+<script>window.POST_ID="nook-blue-green-deploy"</script>
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script src="posts.js?v=mxvuvswq"></script>
+<script src="data.js?v=5"></script>
+<script src="counter.js?v=1"></script>
+<script>
+(async()=>{
+  const q=new URLSearchParams(location.search).get('p');
+  // 예전 주소(?p= 쿼리)로 들어오면 글별 페이지로 옮긴다
+  if(!window.POST_ID&&q&&POSTS.some(p=>p.id===q)){location.replace(`p/${encodeURIComponent(q)}/`+location.hash);return}
+  const id=window.POST_ID||q||POSTS[0].id;
+  const i=POSTS.findIndex(p=>p.id===id),post=POSTS[i],art=document.getElementById('art');
+  if(!post){document.getElementById('pt').textContent='글을 찾을 수 없어요';art.innerHTML='<p class="post-state">주소를 확인하거나 <a href="index.html#feed">글 목록</a>으로 돌아가 주세요.</p>';return}
+  const cat=CATS.find(c=>c.id===post.cat)||INTERVIEW;
+  document.title=`${post.title} | jiwon.log`;
+  document.getElementById('crumbCat').textContent='/'+cat.slug;
+  document.getElementById('pt').textContent=post.title;
+  let md;
+  try{const r=await fetch(`posts/${encodeURIComponent(post.id)}.md`);if(!r.ok)throw 0;md=await r.text()}
+  catch{art.innerHTML=`<p class="post-state">posts/${post.id}.md 파일을 읽지 못했어요.</p>`;return}
+  const words=md.replace(/```[\s\S]*?```/g,'').replace(/\s+/g,'').length;
+  const [y,m,d]=post.date.split('-').map(Number);
+  document.getElementById('meta').innerHTML=`<span>${y}년 ${m}월 ${d}일</span><span>${cat.name}</span><span>읽는 데 ${Math.max(1,Math.round(words/500))}분</span>`;
+  Counter.visit().catch(function(){});
+  Counter.view(post.id).then(function(n){const v=document.createElement('span');v.className='views';v.textContent='조회 '+Counter.fmt(n);document.getElementById('meta').appendChild(v)}).catch(function(){});
+  art.innerHTML=marked.parse(md,{gfm:true,breaks:true});
+  art.querySelectorAll('a[href]').forEach(a=>{if(/^https?:/.test(a.getAttribute('href'))){a.target='_blank';a.rel='noopener'}});
+  art.querySelectorAll('img').forEach(im=>{im.loading='lazy';im.referrerPolicy='no-referrer'});
+  if(post.tags&&post.tags.length)art.insertAdjacentHTML('beforeend',`<div class="tags">${post.tags.map(t=>`<span>#${t}</span>`).join('')}</div>`);
+  art.querySelectorAll('a[href^="#"]').forEach(a=>a.setAttribute('href',location.pathname+a.getAttribute('href')));
+  const hs=[...art.querySelectorAll('h2')];hs.forEach((h,k)=>h.id='s'+(k+1));
+  const toc=document.getElementById('toc');
+  if(!hs.length)toc.parentElement.hidden=true;
+  toc.innerHTML=hs.map(h=>`<li><a href="${location.pathname}#${h.id}">${h.textContent}</a></li>`).join('');
+  const links=[...toc.querySelectorAll('a')],prog=document.getElementById('prog');
+  addEventListener('scroll',()=>{const de=document.documentElement;prog.style.width=(de.scrollTop/(de.scrollHeight-de.clientHeight)*100)+'%';
+    let cur=0;hs.forEach((h,k)=>{if(h.getBoundingClientRect().top<140)cur=k});links.forEach((a,k)=>a.classList.toggle('on',k===cur))},{passive:true});
+  const same=POSTS.filter(q=>(q.cat==='interview')===(post.cat==='interview')),j=same.indexOf(post),older=same[j+1],newer=same[j-1],pn=document.getElementById('pn');
+  pn.innerHTML=(older?`<a href="p/${encodeURIComponent(older.id)}/"><span>이전 글</span><b>${older.title}</b></a>`:'<span></span>')+(newer?`<a href="p/${encodeURIComponent(newer.id)}/"><span>다음 글</span><b>${newer.title}</b></a>`:'');
+})();
+
+/* dithered banner: a slow log-rain over the incident building */
+(()=>{const cv=document.getElementById('bn'),c=cv.getContext('2d'),S=3;const o=document.createElement('canvas'),x=o.getContext('2d',{willReadFrequently:true});
+ const PAL=[[11,26,29],[20,58,51],[47,143,92],[94,255,136],[212,255,224]],B=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)/16);
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;let w,h,img,cols,R;
+ function size(){w=Math.ceil(cv.clientWidth/S);h=Math.ceil(cv.clientHeight/S);cv.width=o.width=w;cv.height=o.height=h;img=c.createImageData(w,h);
+   cols=Array.from({length:Math.ceil(w/4)},()=>({y:Math.random()*h,s:.2+Math.random()*.6,l:6+Math.random()*30}))}
+ size();addEventListener('resize',size);
+ function f(t){const gr=x.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#050505');gr.addColorStop(1,'#1a1a1a');x.fillStyle=gr;x.fillRect(0,0,w,h);
+   cols.forEach((k,i)=>{if(!reduce)k.y+=k.s;if(k.y-k.l>h)k.y=0;for(let j=0;j<k.l;j++){const v=Math.max(0,1-j/k.l)*120;x.fillStyle=`rgb(${v},${v},${v})`;if(Math.random()>.35)x.fillRect(i*4,k.y-j*3,2,2)}});
+   // building silhouette on the right
+   const bx=w*.68,bw=w*.14,by=h*.25;x.fillStyle='#2a2a2a';x.fillRect(bx,by,bw,h-by);x.fillRect(bx+bw/2,by-18,1,18);
+   for(let yy=by+5;yy<h;yy+=4)for(let xx=bx+2;xx<bx+bw-2;xx+=3){const on=((xx*7+yy*13)%11)<4;x.fillStyle=on?'#a0a0a0':'#3a3a3a';x.fillRect(xx,yy,2,2)}
+   const s=x.getImageData(0,0,w,h).data,d=img.data;
+   for(let y=0;y<h;y++)for(let X=0;X<w;X++){const i=(y*w+X)*4,v=s[i]/255*4;let b=v|0;if(v-b>B[((y&3)<<2)|(X&3)])b++;if(b>4)b=4;const p=PAL[b];d[i]=p[0];d[i+1]=p[1];d[i+2]=p[2];d[i+3]=255}
+   if(Math.sin(t/240)>-.4){const rx=Math.round(bx+bw*.3),ry=Math.round(by+h*.18);for(let a=0;a<3;a++)for(let b=0;b<4;b++){const i=((ry+a)*w+rx+b)*4;d[i]=255;d[i+1]=77;d[i+2]=61}}
+   c.putImageData(img,0,0);requestAnimationFrame(f)}
+ requestAnimationFrame(f)})();
+</script>
+</body>
+</html>

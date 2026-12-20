@@ -126,7 +126,7 @@ function open(c){sel=c;
   const z=innerWidth<760?1.25:1.45;const shift=innerWidth<760?0:(w*.2)/z;
   camT={x:c.x0+par*1.4+c.w/2+shift,y:innerWidth<760?c.y0+h*.3:Math.min(h/2,c.y0+c.h*.35+h*.08),z};
   pPath.textContent=`~/city/${c.slug}  ${c.posts.length} posts`;scramble(pTitle,c.name);pDesc.textContent=c.desc;
-  pList.innerHTML=c.posts.slice(0,6).map((p,i)=>`<li style="--i:${i}"><a href="post.html?p=${encodeURIComponent(p.id)}"><time>${p.date}</time><b>${p.title}</b><span>${p.sum}</span></a></li>`).join('');
+  pList.innerHTML=c.posts.slice(0,6).map((p,i)=>`<li style="--i:${i}"><a href="p/${encodeURIComponent(p.id)}/"><time>${p.date}</time><b>${p.title}</b><span>${p.sum}</span></a></li>`).join('');
   pMore.textContent=c.posts.length>6?`이 구역 글 ${c.posts.length}편 모두 보기`:'이 구역 글만 아래에서 보기';pMore.onclick=e=>{e.preventDefault();close();window.filterFeed&&filterFeed(c.id)};
   panel.classList.add('on');panel.setAttribute('aria-hidden','false');city.classList.add('zoomed');
   setTimeout(()=>document.getElementById('pClose').focus({preventScroll:true}),50)}

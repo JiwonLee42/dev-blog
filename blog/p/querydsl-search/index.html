@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<base href="../../">
+<meta name="description" content="프로젝트가 너무 잘되어서, PM님이 날뛰고 계십니다. 기존 기능에서, 가게를 검색하는 기능을 추가하신다고 합니다!! 사용자가 원하는 가게 정보를 쉽고 정확하게 찾을 수 있도록 검색 API를 설계하고 구">
+<link rel="canonical" href="https://jiwonlee42.github.io/dev-blog/p/querydsl-search/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="jiwon.log">
+<meta property="og:title" content="QueryDSL 검색 기능 구현하기">
+<meta property="og:description" content="프로젝트가 너무 잘되어서, PM님이 날뛰고 계십니다. 기존 기능에서, 가게를 검색하는 기능을 추가하신다고 합니다!! 사용자가 원하는 가게 정보를 쉽고 정확하게 찾을 수 있도록 검색 API를 설계하고 구">
+<meta property="og:url" content="https://jiwonlee42.github.io/dev-blog/p/querydsl-search/">
+<meta property="article:published_time" content="2025-11-11">
+<meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"QueryDSL 검색 기능 구현하기","description":"프로젝트가 너무 잘되어서, PM님이 날뛰고 계십니다. 기존 기능에서, 가게를 검색하는 기능을 추가하신다고 합니다!! 사용자가 원하는 가게 정보를 쉽고 정확하게 찾을 수 있도록 검색 API를 설계하고 구","datePublished":"2025-11-11","author":{"@type":"Person","name":"이지원"},"url":"https://jiwonlee42.github.io/dev-blog/p/querydsl-search/","keywords":""}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QueryDSL 검색 기능 구현하기 | jiwon.log</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/wanteddev/wanted-sans@v1.0.3/packages/wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@latest/dist/galmuri.css">
+<link href="https://fonts.googleapis.com/css2?family=Doto:wght@700;900&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=12">
+<style>
+.progress{position:fixed;z-index:50;left:0;top:0;height:2px;width:0;background:var(--mint);box-shadow:0 0 10px var(--mint)}
+.banner{position:relative;height:340px;overflow:hidden;border-bottom:1px solid var(--line)}
+.banner canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.banner .scan{z-index:1}
+.post-head{position:relative;z-index:2;max-width:1200px;margin:0 auto;padding:0 32px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:36px}
+.crumb{font-family:var(--mono);font-size:13px;color:var(--mint);margin-bottom:14px}
+.crumb a{text-decoration:none;color:var(--mute)}.crumb a:hover{color:var(--mint)}
+.post-head h1{font-weight:600;font-size:clamp(34px,4.6vw,60px);line-height:1.15;letter-spacing:-.035em;color:var(--mint-pale);max-width:16em;text-shadow:0 2px 30px rgba(11,26,29,.9)}
+.meta{margin-top:16px;font-size:14px;color:var(--text);opacity:.75;display:flex;gap:18px;flex-wrap:wrap}
+.layout{max-width:1200px;margin:0 auto;padding:64px 32px 120px;display:grid;grid-template-columns:220px minmax(0,1fr);gap:72px}
+.toc{position:sticky;top:96px;align-self:start;font-size:14px}
+.toc p{font-family:var(--px);color:var(--mute);margin-bottom:12px;font-size:13px}
+.toc ol{list-style:none;border-left:1px solid var(--line)}
+.toc a{display:block;padding:6px 0 6px 14px;margin-left:-1px;border-left:1px solid transparent;text-decoration:none;color:var(--mute);line-height:1.45}
+.toc a:hover{color:var(--text)}
+.toc a.on{color:var(--mint);border-left-color:var(--mint)}
+article{max-width:68ch;font-size:18px;line-height:1.85;color:#d9eee2}
+article h2{font-family:var(--px);font-weight:400;font-size:26px;color:var(--mint);margin:64px 0 18px;line-height:1.3;scroll-margin-top:100px}
+article h2:first-child{margin-top:0}
+article h3{font-family:var(--px);font-weight:400;font-size:21px;color:var(--mint-pale);margin:42px 0 14px;line-height:1.35}
+article p{margin:0 0 22px}
+article ul,article ol{margin:0 0 26px;padding-left:26px}article li{padding-left:6px;margin:6px 0}article li::marker{color:var(--mint)}article blockquote{margin:28px 0;padding:14px 20px;border-left:2px solid var(--mint);background:rgba(94,255,136,.05);color:var(--mint-pale)}article hr{border:0;border-top:1px solid var(--line);margin:38px 0}
+article strong{color:var(--mint-pale);font-weight:650}
+article code{font-family:var(--mono);font-size:.86em;background:rgba(94,255,136,.08);color:var(--mint-pale);padding:2px 6px;border-radius:4px}
+article h4{font-size:18px;font-weight:650;color:var(--mint-pale);margin:30px 0 10px}
+article a{color:var(--mint);text-underline-offset:3px}
+article img{display:block;max-width:100%;height:auto;margin:28px auto;border:1px solid var(--line);border-radius:6px;background:#fff}
+article hr{border:0;border-top:1px dashed var(--line);margin:40px 0}
+article table{width:100%;border-collapse:collapse;margin:26px 0 30px;font-size:15px;line-height:1.6;display:block;overflow-x:auto}
+article th,article td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
+article th{background:rgba(94,255,136,.08);color:var(--mint-pale);font-weight:600;white-space:nowrap}
+article details{margin:0 0 12px;border:1px solid var(--line);border-radius:8px;background:rgba(17,37,41,.55)}
+article details[open]{border-color:rgba(94,255,136,.45)}
+article summary{cursor:pointer;list-style:none;padding:16px 48px 16px 20px;position:relative;font-weight:600;color:var(--mint-pale);line-height:1.55}
+article summary::-webkit-details-marker{display:none}
+article summary::after{content:"+";position:absolute;right:20px;top:14px;font-family:var(--mono);font-size:20px;color:var(--mint)}
+article details[open] summary::after{content:"−"}
+article summary:focus-visible{outline:2px solid var(--mint);outline-offset:-2px}
+article details>*:not(summary){margin-left:20px;margin-right:20px}
+article details>hr{margin:0 20px 18px;border-top-style:solid}
+article details>hr:last-of-type{display:none}
+article details>:last-child{margin-bottom:20px}
+pre:not([data-label]){padding-top:20px}
+.post-state{font-family:var(--mono);color:var(--mute)}
+.tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:56px;padding-top:24px;border-top:1px solid var(--line)}
+.tags span{font-family:var(--mono);font-size:12.5px;color:var(--mint);border:1px solid rgba(94,255,136,.35);border-radius:999px;padding:3px 10px}
+.lede{font-size:21px;line-height:1.7;color:var(--mint-pale);margin-bottom:40px}
+pre{position:relative;margin:28px 0 30px;background:#08151a;border:1px solid var(--line);border-radius:8px;padding:44px 22px 20px;overflow-x:auto;font-family:var(--mono);font-size:14px;line-height:1.75;color:#bfe3cf}
+pre::before{content:attr(data-label);position:absolute;top:12px;left:22px;font-size:11.5px;color:var(--mute)}
+pre code{background:none;padding:0;font-size:inherit;color:inherit}
+.k{color:#5eff88}.s{color:#ffd28a}.c{color:#5f7d78}.n{color:#8fd3ff}
+pre.log .e{color:#ff8a7d}pre.log .w{color:#ffd28a}pre.log .i{color:#5eff88}
+pre.log{border-color:rgba(255,77,61,.45)}
+.note{margin:32px 0;padding:20px 22px;border:1px solid rgba(94,255,136,.3);background:rgba(94,255,136,.05);position:relative}
+.note b{display:block;font-family:var(--px);font-weight:400;color:var(--mint);font-size:14px;margin-bottom:6px}
+.note p{margin:0;font-size:16px}
+.cross-wrap .cross{z-index:1}
+.next{max-width:1200px;margin:0 auto;padding:0 32px 120px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.next a{display:block;padding:26px;border:1px solid var(--line);text-decoration:none;transition:border-color .2s}
+.next a:hover{border-color:var(--mint)}
+.next span{font-family:var(--mono);font-size:12px;color:var(--mute)}
+.next b{display:block;font-size:20px;font-weight:600;color:var(--mint-pale);margin-top:8px;letter-spacing:-.02em}
+.next a:last-child{text-align:right}
+@media(max-width:900px){.layout{grid-template-columns:1fr;gap:20px;padding-top:40px}.toc{position:static}.next{grid-template-columns:1fr}.next a:last-child{text-align:left}.banner{height:300px}.post-head{padding:0 20px 28px}}
+</style>
+</head>
+<body>
+<div class="progress" id="prog"></div>
+<header class="pill" aria-label="사이트">
+  <a class="brand" href="index.html"><span class="glyph" aria-hidden="true"></span>jiwon.log</a>
+  <nav><a href="index.html#feed">글</a><a href="index.html#city">도시</a><a class="ext" href="https://jiwonlee42.github.io/portfolio_web/" target="_blank" rel="noopener">포트폴리오</a><a class="ext" href="https://github.com/JiwonLee42" target="_blank" rel="noopener">GitHub</a><a class="ext" href="https://velog.io/@jayaione_ele" target="_blank" rel="noopener">Velog</a></nav>
+</header>
+
+<div class="banner">
+  <canvas id="bn" aria-hidden="true"></canvas><div class="scan" aria-hidden="true"></div>
+  <div class="post-head">
+    <p class="crumb"><a href="index.html#city">~/city</a><span id="crumbCat">/spring</span></p>
+    <h1 id="pt">QueryDSL 검색 기능 구현하기</h1>
+    <p class="meta" id="meta"><span>2025년 11월 11일</span><span>스프링</span><span>읽는 데 3분</span></p>
+  </div>
+</div>
+
+<div class="layout">
+  <nav class="toc" aria-label="목차"><p>목차</p><ol id="toc"></ol></nav>
+  <article id="art"><p>UMC 시니어 미션 6주차 과제입니다.</p>
+<h2><strong>미션 개요</strong></h2>
+<p>프로젝트가 너무 잘되어서, PM님이 날뛰고 계십니다.</p>
+<p>기존 기능에서, 가게를 검색하는 기능을 추가하신다고 합니다!!</p>
+<p>사용자가 원하는 가게 정보를 쉽고 정확하게 찾을 수 있도록 <strong>검색 API</strong>를 설계하고 구현해야합니다.</p>
+<p>검색 기능은 <strong>지역 필터</strong>, <strong>이름 검색</strong>, <strong>정렬 조건</strong>, <strong>페이징</strong>을 지원해야 합니다.</p>
+<hr>
+<h4><strong>1-1. 필터링</strong></h4>
+<ul>
+<li>지역(<code>region</code>) 기반 필터링 가능</li>
+<li>예: 강남구, 도봉구, 영등포구 등</li>
+</ul>
+<p> (원하시는 분들은 다중 선택 가능 기능도 추가해보세요!!) </p>
+<h4><strong>1-2. 이름 검색</strong></h4>
+<ul>
+<li>검색어 띄어쓰기에 따라 검색 로직이 달라집니다.<ul>
+<li><strong>공백 포함 검색어</strong>: 각 단어가 포함된 가게의 <strong>합집합</strong> 조회<ul>
+<li>예: <code>&#39;민트 초코&#39;</code> → <code>&#39;민트&#39;</code> 포함 가게 + <code>&#39;초코&#39;</code> 포함 가게</li>
+</ul>
+</li>
+<li><strong>공백 없는 검색어</strong>: 검색어 전체가 포함된 가게만 조회<ul>
+<li>예: <code>&#39;민트초코&#39;</code> → <code>&#39;민트초코&#39;</code> 포함 가게만 조회</li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+<h4><strong>1-3. 정렬 조건</strong></h4>
+<ul>
+<li><code>latest</code> : 최신순</li>
+<li><code>name</code> : 이름순<ul>
+<li>정렬 우선순위: <strong>가나다 → 영어 대문자 → 영어 소문자 → 특수문자</strong></li>
+<li>이름이 동일한 경우: <strong>최신순</strong>으로 정렬</li>
+</ul>
+</li>
+</ul>
+<h4><strong>1-4. 페이징</strong></h4>
+<ul>
+<li>기본 페이징: <code>page</code> + <code>size</code></li>
+<li>원하면 <strong>커서 기반 페이징</strong>도 지원</li>
+</ul>
+<hr>
+<h3>필요한 QueryDSL 문법 공부하기</h3>
+<h4>queryDSL 세팅</h4>
+<p>두 가지 방법이 있다. </p>
+<ul>
+<li>JpaQueryFactory를 bean으로 등록</li>
+<li>Config class 따로 생성<br>config class 따로 생성하기</li>
+</ul>
+<pre><code class="language-java">@Configuration
+public class QueryDslConfig {
+    
+    @Bean
+    public JPAQueryFactory jpaQueryFactory(EntityManager em) {
+        return new JPAQueryFactory(em);
+    }
+}
+
+// Repository에서 주입받아서 사용
+private final JpaQueryFactory queryFactory;
+</code></pre>
+<p>생성없이 하기</p>
+<pre><code class="language-java">JpaQueryFactory queryFactory = new JPAQueryFactory(em);
+
+// Q클래스 정의 
+
+queryFactory
+                .selectFrom(QUser.user) // from절
+                .where(QUser.user.age.gt(20)) // where절
+                .fetch(); 실행 
+</code></pre>
+<h4>where절 조건 생성 - BooleanBuilder</h4>
+<pre><code class="language-java">// 기본 형태
+BooleanBuilder builder = new BooleanBuilder();
+
+// and 조건 추가
+builder.and(store.region.eq(&quot;강남구&quot;));
+
+// or 조건 추가
+builder.or(store.region.eq(&quot;서초구&quot;));
+
+// not 조건
+builder.and(store.active.eq(true).not());
+
+// andAllOf() , 여러 조건을 한번에 or 
+// orAllOf()도 마찬가지
+builder.andAllOf(
+    store.region.eq(&quot;강남구&quot;),
+    store.rating.goe(4.0)
+    );
+    
+// hasValue() - builder가 비어있지 않은지 확인
+if (builder.hasValue()) {
+    // 조건이 있음
+}
+// 일반적으로 사용방식: 조건이 입력되었으면 추가
+if(condition.getRating() ! = null)
+if(StringUtils.hasText(condition.getName()) 
+// 이런식으로, 입력되어있으면 추가하는 방식으로 구현
+
+// 초기값을 설정
+BooleanBuilder builder = new BooleanBuilder(store.active.eq(true));
+
+// 사용 방법
+.where(builder)
+</code></pre>
+<p>공백 처리 방법 </p>
+<pre><code class="language-java">// 공백을 처리하기
+BooleanBuilder nameBuilder = new BooleanBuilder();
+// 먼저 name이 공백을 포함하는지를 확인하기
+String[] keywords = name.split(&quot; &quot;);
+for (String keyword : keywords) {
+}
+</code></pre>
+<h4>caseBuilder 사용해보기</h4>
+<p>SELECT문에서 CASE WHEN을 java에서 사용할 수 있게 해준다. </p>
+<pre><code class="language-java">// 기본 사용방법
+new CaseBuilder()
+    .when(조건1).then(값1)      // 조건1 만족 → 값1
+    .when(조건2).then(값2)      // 조건2 만족 → 값2
+    .when(조건3).then(값3)      // 조건3 만족 → 값3
+    .otherwise(기본값)          // 아무 조건도 안 만족 → 기본값
+
+// 반드시 SELECT에 포함되어야 함!
+</code></pre>
+<h4>Expressions 사용하기</h4>
+<p>sql 문법을 querydsl에서 바로 사용할 수 없기 때문에, 사용할 수 있게 해준다.<br>Expressions.stringTemplate() 방식으로 사용한다. </p>
+<pre><code class="language-java">// REPLACE 함수
+Expressions.stringTemplate(
+    &quot;replace({0}, &#39; &#39;, &#39;&#39;)&quot;,
+    store.name
+)
+// 의미: replace(name, &#39; &#39;, &#39;&#39;)
+
+// CONCAT 함수
+Expressions.stringTemplate(
+    &quot;concat({0}, {1})&quot;,
+    store.region.name,
+    store.name
+)
+// 의미: concat(region_name, name)
+</code></pre>
+<h4>Projections.constructor</h4>
+<p>Sql 결과를 DTO로 반환한다. 자주 사용되는 방식이다.</p>
+<pre><code class="language-java">Projections.constructor(Dto.class, ...)
+
+ // 사용 방법
+
+            .select(Projections.constructor(
+                StoreSearchDto.class,
+                store.id,
+                store.name,
+                store.region,
+                store.rating,
+                new CaseBuilder()  // CaseBuilder
+                    .when(store.rating.goe(4.5)).then(&quot;최고&quot;)
+                    .when(store.rating.goe(4.0)).then(&quot;좋음&quot;)
+                    .when(store.rating.goe(3.0)).then(&quot;보통&quot;)
+                    .otherwise(&quot;나쁨&quot;)
+                    .as(&quot;ratingLabel&quot;)
+            ))
+</code></pre>
+<h4>정렬 구현하기</h4>
+<pre><code class="language-java">// 단순 정렬. 다양한 조건 추가 못함
+.orderBy(store.createdAt.desc())
+
+// OrderSpecifier 사용
+OrderSpecifier&lt;?&gt; orderSpec = switch(sortBy) {
+    case &quot;name&quot; -&gt; new OrderSpecifier&lt;&gt;(order, sotre.name);
+    default -&gt; new OrderSpecifier&lt;&gt;(Order.DESC, store.createdAt);
+};
+
+// 다중 정렬해보기. 우선순위 순서대로 넣기
+return queryFactory
+        .selectFrom(store)
+        .orderBy(
+            new OrderSpecifier&lt;&gt;(Order.ASC, store.region),     // 지역순
+            new OrderSpecifier&lt;&gt;(Order.DESC, store.rating),    // 그 다음 평점순
+            new OrderSpecifier&lt;&gt;(Order.DESC, store.createdAt)  // 그 다음 최신순
+        )
+        .fetch();
+}
+
+// 적용하기
+return queryFactory
+        .selectFrom(store)
+        .orderBy(orderSpec)
+        .fetch();
+</code></pre>
+<h4>page vs slice</h4>
+<p>정렬,조건설정 등등을 해줬으니.. 이제 페이징을 처리해줘야 한다. </p>
+<h5>page</h5>
+<p>page로 할 경우, 전체 개수를 포함해야 하기 때문에 Count(*) 별도 쿼리가 추가되어서, 성능이 낭비된다.<br>이런 식으로 fetchCount(), fetch() 총 두번의 쿼리가 실행된다.</p>
+<pre><code class="language-java">// count 별도 쿼리가 추가됨
+queryFactory
+        .selectFrom(store)
+        .where(...)
+        .offset(0)
+        .limit(20)
+        .fetchCount();
+</code></pre>
+<h5>slice</h5>
+<p>slice는 다음 페이지가 있는지 여부만을 체크함</p>
+<ul>
+<li>limit을 size+1로 설정</li>
+<li>count 쿼리를 별도 실행하지 않음</li>
+<li>전체 개수를 알 필요 없는 경우</li>
+</ul>
+<pre><code class="language-java">List&lt;store&gt; stores = queryFactory
+        .selectFrom(store)
+        .where(...)
+        .offset(0)
+        .limit(21) // size+1개 조회
+
+boolean hasNext = stores.size() &gt; 20;
+// 21개 이상이 조회됐다면, 다음 페이지가 있다는 뜻이므로 조회, 이하면 그대로 반환
+List&lt;Store&gt; result = hasNext ? stores.subList(0,20) : stores;
+</code></pre>
+<h4>fetch</h4>
+<pre><code class="language-java">// fetch() 결과 여러 개, List 반환
+List&lt;Store&gt; stores = queryFactory
+        .selectFrom(store)
+        .fetch();
+
+// fetchOne() 단일 객체만 반환
+Store store = queryFactory
+        .selectFrom(store)
+        .where(store.id.eq(1))
+        .fetchOne()
+        
+// fetchFirst() 첫 번째 객체만
+// fetchCount() 개수만, long 타입
+
+// exists() 존재 여부, boolean 타임
+boolean exists = queryFactory
+        .selectFrom(store)
+        .where(store.region.eq(&quot;강남&quot;))
+        .select(Expressions.ONE)
+        .fetchFirst() != null;
+</code></pre>
+<h4>paging 관련 DTO 생성하기</h4>
+<p>offset 기반의 경우</p>
+<pre><code class="language-java">@Data
+@Builder
+public class PagingResponse&lt;T&gt; {
+    private List&lt;T&gt; content; // 데이터
+    private int page; //현재 페이지
+    private int size; // 페이지 크기
+    private long total; // 전체 개수
+    private long totalPages; // 전체 페이지
+    private boolean hasNext; // 다음 페이지 존재 여부
+}
+    
+</code></pre>
+<p>cursor 기반</p>
+<pre><code class="language-java">@Data
+@Builder
+public class SliceResponse&lt;T&gt; {
+        private List&lt;T&gt; content;
+        private boolean hasNext;
+        private int currentPage;
+        private int size;
+}
+</code></pre>
+<hr>
+<h3>최종 코드 작성</h3>
+<p>이제 필요한 문법을 찾아봤으니, 요구사항에 기반에 최종 코드를 작성해 보았다.<br>DTO 정의</p>
+<pre><code class="language-java">// DTO
+@Data
+@AllArgsConstructor
+public class StoreResponseDTO {
+    private Long id;
+    private String name;
+    private String regionName;      
+    private Double rating;
+    private LocalDateTime createdAt;
+}
+
+// PageResponse
+@Data
+@Builder
+public class CursorPageResponse&lt;T&gt; {
+    private List&lt;T&gt; content;      // 데이터
+    private String nextCursor;    // 다음 조회 시 사용할 커서
+    private boolean hasNext;      // 다음 페이지가 있는지
+}
+</code></pre>
+<p>레포지토리 코드 작성하기(Controller 코드는 생략)</p>
+<pre><code class="language-java">// 검색 조건 설정
+@Getter
+@Builder
+public class SearchCondition {
+    private List&lt;Long&gt; regions;
+    private String query;
+    private String sort;
+}
+
+public class StoreCustomRepositoryImpl extends StoreCustomRepository {
+
+private final JpaQueryFactory queryFactory;
+
+public PageResponse&lt;StoreResponseDTO&gt; searchStoreByCondition(SearchCondition condition, Long cursor, int size) {
+    
+    QRegion region = QRegion.Region;
+    QStore store = QStore.Store;
+    
+    
+    BooleanBuilder builder = new BooleanBuilder();
+    
+    // 지역 ID 다중 필터링
+    if(condition.getRegions!=null &amp;&amp; !condition.getRegions().isEmpty()) {
+            builder.and(store.region.id.in(condition.getRegions());
+    }
+    
+    if(StringUtils.hasText(condition.getQuery()) {
+            // 앞뒤 공백 제거
+            String query = condition.getQuery().trim();
+            
+            BooleanBuilder nameBuilder = new BooleanBuilder();
+            
+            // 전체 공백을 제거해서 검색
+            String withOutSpace = query.replace(&quot; &quot;,&quot;&quot;);
+            nameBuilder.or(
+                Expresstions.stringTemplate(
+                    &quot;replace({0},&#39; &#39;, &#39;&#39;)&quot;,
+                    store.name // name에 공백을 제거하는 함수
+                ).contains(withOutSpace) // LIKE 조건 추가,%검색어%
+            );
+            // 공백으로 구분된 단어를 각각 검색
+            if(query.contains(&quot; &quot;)) {
+                    // 공백 기준으로 키워드를 나눠서 저장, or 조건으로 저장
+                    String[] keywords = query.split(&quot; &quot;);
+                    for (String keyword : keywords) {
+                        nameBuilder.or(store.name.contains(keyword));
+                    } 
+            }
+            else {
+                // 공백이 없으면 그냥 검색
+                nameBuilder.or(store.name.contains(name));
+            }
+            
+                builder.and(nameBuilder);
+        }
+        
+        
+        // 커서 기반 페이징 : cursor보다 큰 ID만 조회
+        if(cursor != null) {
+            builder.and(store.id.gt(cursor));
+        }
+        
+        // 정렬 우선순위: 가나다 → 영어 대문자 → 영어 소문자 → 특수문자
+        OrderSpecifier&lt;?&gt; typeSort = new OrderSpecifier&lt;&gt;(
+            Order.ASC,
+            new CaseBuilder()
+                .when(store.name.mathes(&quot;[가-힣].*&quot;)).then(0)
+                .when(store.name.matches(&quot;[A-Z].*&quot;)).then(1)
+                .when(store.name.matches(&quot;[a-z].*&quot;)).then(2)
+                .otherwise(3)  // 특수문자
+            );
+        // size+1을 조회하는 쿼리
+        List&lt;StoreResponseDTO&gt; stores = queryFactory
+            .select(Projections.constructor(
+                StoreResponseDTO.class,
+                store.id,
+                store.name,
+                store.rating,
+                store.createdAt))
+                .from(store)
+                .innerJoin(store.region, region) // 지역이 있는 가게만 join
+                .where(builder)
+                .orderBy( // 가나다순, 최신순 순서의 우선순위로 조회
+                    typeSort,
+                    new OrderSpecifier&lt;&gt;(Order.ASC,store.name),
+                    new OrderSpecifier&lt;&gt;(Order.DESC,store.createdAt)
+                )
+                .limit(size + 1)
+                .fetch();
+                
+                
+        boolean hasNext = stores.size() &gt; size;
+        String nextCursor = null;
+        if(hasNext) {
+            stores = stores.subList(0,size);
+            nextCurosr = stores.get(stores.size() - 1).getId().toString();
+        }
+        
+        return CursorPageResponse.&lt;StoreResponseDTO&gt;builder()
+               .content(stores)
+        .nextCursor(nextCursor)
+        .hasNext(hasNext)
+        .build();
+    }
+</code></pre>
+<h3>느낀 점? 고민한 점</h3>
+<p>정렬 방식에 대한 고민이 있었는데, </p>
+<p>CaseBuilder를 사용할지, Java 정규표현식으로 거를지..</p>
+<p>java에서 할 경우, CaseBuilder 없이 SearchCondition 클래스 안에 먼저 넣고 검색을 진행할 수가 있다. 그렇게 하면 OrderSpecifier를 sort조건에 따라 간단하게 설정할 수 있다. CaseBuilder를 다양하게 사용해보기 위해 CaseBuilder 방식을 사용했다.</p>
+</article>
+</div>
+
+<nav class="next" aria-label="다른 글" id="pn"></nav>
+
+<footer class="foot wrap">
+  <p class="wordmark px">jiwon.log</p>
+  <div class="foot-links"><a href="https://jiwonlee42.github.io/portfolio_web/" target="_blank" rel="noopener">포트폴리오</a><a href="https://github.com/JiwonLee42" target="_blank" rel="noopener">GitHub</a><a href="https://velog.io/@jayaione_ele" target="_blank" rel="noopener">Velog</a></div>
+</footer>
+
+<script>window.POST_ID="querydsl-search"</script>
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script src="posts.js?v=mxvuvswq"></script>
+<script src="data.js?v=5"></script>
+<script src="counter.js?v=1"></script>
+<script>
+(async()=>{
+  const q=new URLSearchParams(location.search).get('p');
+  // 예전 주소(?p= 쿼리)로 들어오면 글별 페이지로 옮긴다
+  if(!window.POST_ID&&q&&POSTS.some(p=>p.id===q)){location.replace(`p/${encodeURIComponent(q)}/`+location.hash);return}
+  const id=window.POST_ID||q||POSTS[0].id;
+  const i=POSTS.findIndex(p=>p.id===id),post=POSTS[i],art=document.getElementById('art');
+  if(!post){document.getElementById('pt').textContent='글을 찾을 수 없어요';art.innerHTML='<p class="post-state">주소를 확인하거나 <a href="index.html#feed">글 목록</a>으로 돌아가 주세요.</p>';return}
+  const cat=CATS.find(c=>c.id===post.cat)||INTERVIEW;
+  document.title=`${post.title} | jiwon.log`;
+  document.getElementById('crumbCat').textContent='/'+cat.slug;
+  document.getElementById('pt').textContent=post.title;
+  let md;
+  try{const r=await fetch(`posts/${encodeURIComponent(post.id)}.md`);if(!r.ok)throw 0;md=await r.text()}
+  catch{art.innerHTML=`<p class="post-state">posts/${post.id}.md 파일을 읽지 못했어요.</p>`;return}
+  const words=md.replace(/```[\s\S]*?```/g,'').replace(/\s+/g,'').length;
+  const [y,m,d]=post.date.split('-').map(Number);
+  document.getElementById('meta').innerHTML=`<span>${y}년 ${m}월 ${d}일</span><span>${cat.name}</span><span>읽는 데 ${Math.max(1,Math.round(words/500))}분</span>`;
+  Counter.visit().catch(function(){});
+  Counter.view(post.id).then(function(n){const v=document.createElement('span');v.className='views';v.textContent='조회 '+Counter.fmt(n);document.getElementById('meta').appendChild(v)}).catch(function(){});
+  art.innerHTML=marked.parse(md,{gfm:true,breaks:true});
+  art.querySelectorAll('a[href]').forEach(a=>{if(/^https?:/.test(a.getAttribute('href'))){a.target='_blank';a.rel='noopener'}});
+  art.querySelectorAll('img').forEach(im=>{im.loading='lazy';im.referrerPolicy='no-referrer'});
+  if(post.tags&&post.tags.length)art.insertAdjacentHTML('beforeend',`<div class="tags">${post.tags.map(t=>`<span>#${t}</span>`).join('')}</div>`);
+  art.querySelectorAll('a[href^="#"]').forEach(a=>a.setAttribute('href',location.pathname+a.getAttribute('href')));
+  const hs=[...art.querySelectorAll('h2')];hs.forEach((h,k)=>h.id='s'+(k+1));
+  const toc=document.getElementById('toc');
+  if(!hs.length)toc.parentElement.hidden=true;
+  toc.innerHTML=hs.map(h=>`<li><a href="${location.pathname}#${h.id}">${h.textContent}</a></li>`).join('');
+  const links=[...toc.querySelectorAll('a')],prog=document.getElementById('prog');
+  addEventListener('scroll',()=>{const de=document.documentElement;prog.style.width=(de.scrollTop/(de.scrollHeight-de.clientHeight)*100)+'%';
+    let cur=0;hs.forEach((h,k)=>{if(h.getBoundingClientRect().top<140)cur=k});links.forEach((a,k)=>a.classList.toggle('on',k===cur))},{passive:true});
+  const same=POSTS.filter(q=>(q.cat==='interview')===(post.cat==='interview')),j=same.indexOf(post),older=same[j+1],newer=same[j-1],pn=document.getElementById('pn');
+  pn.innerHTML=(older?`<a href="p/${encodeURIComponent(older.id)}/"><span>이전 글</span><b>${older.title}</b></a>`:'<span></span>')+(newer?`<a href="p/${encodeURIComponent(newer.id)}/"><span>다음 글</span><b>${newer.title}</b></a>`:'');
+})();
+
+/* dithered banner: a slow log-rain over the incident building */
+(()=>{const cv=document.getElementById('bn'),c=cv.getContext('2d'),S=3;const o=document.createElement('canvas'),x=o.getContext('2d',{willReadFrequently:true});
+ const PAL=[[11,26,29],[20,58,51],[47,143,92],[94,255,136],[212,255,224]],B=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)/16);
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;let w,h,img,cols,R;
+ function size(){w=Math.ceil(cv.clientWidth/S);h=Math.ceil(cv.clientHeight/S);cv.width=o.width=w;cv.height=o.height=h;img=c.createImageData(w,h);
+   cols=Array.from({length:Math.ceil(w/4)},()=>({y:Math.random()*h,s:.2+Math.random()*.6,l:6+Math.random()*30}))}
+ size();addEventListener('resize',size);
+ function f(t){const gr=x.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#050505');gr.addColorStop(1,'#1a1a1a');x.fillStyle=gr;x.fillRect(0,0,w,h);
+   cols.forEach((k,i)=>{if(!reduce)k.y+=k.s;if(k.y-k.l>h)k.y=0;for(let j=0;j<k.l;j++){const v=Math.max(0,1-j/k.l)*120;x.fillStyle=`rgb(${v},${v},${v})`;if(Math.random()>.35)x.fillRect(i*4,k.y-j*3,2,2)}});
+   // building silhouette on the right
+   const bx=w*.68,bw=w*.14,by=h*.25;x.fillStyle='#2a2a2a';x.fillRect(bx,by,bw,h-by);x.fillRect(bx+bw/2,by-18,1,18);
+   for(let yy=by+5;yy<h;yy+=4)for(let xx=bx+2;xx<bx+bw-2;xx+=3){const on=((xx*7+yy*13)%11)<4;x.fillStyle=on?'#a0a0a0':'#3a3a3a';x.fillRect(xx,yy,2,2)}
+   const s=x.getImageData(0,0,w,h).data,d=img.data;
+   for(let y=0;y<h;y++)for(let X=0;X<w;X++){const i=(y*w+X)*4,v=s[i]/255*4;let b=v|0;if(v-b>B[((y&3)<<2)|(X&3)])b++;if(b>4)b=4;const p=PAL[b];d[i]=p[0];d[i+1]=p[1];d[i+2]=p[2];d[i+3]=255}
+   if(Math.sin(t/240)>-.4){const rx=Math.round(bx+bw*.3),ry=Math.round(by+h*.18);for(let a=0;a<3;a++)for(let b=0;b<4;b++){const i=((ry+a)*w+rx+b)*4;d[i]=255;d[i+1]=77;d[i+2]=61}}
+   c.putImageData(img,0,0);requestAnimationFrame(f)}
+ requestAnimationFrame(f)})();
+</script>
+</body>
+</html>
