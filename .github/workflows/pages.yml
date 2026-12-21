@@ -2,6 +2,12 @@ name: Deploy blog to GitHub Pages
 on:
   push:
     branches: [main]
+  # CS_STUDY에 푸시하면 그쪽 워크플로가 이 이벤트를 보낸다 (토큰이 설정돼 있을 때)
+  repository_dispatch:
+    types: [cs-study-updated]
+  # 토큰이 없어도 CS_STUDY 새 글이 한 시간 안에 반영되게
+  schedule:
+    - cron: "17 * * * *"
   workflow_dispatch:
 permissions:
   contents: read
@@ -18,6 +24,23 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+
+      # CS_STUDY 저장소의 글을 받아 와서 블로그에 합친다. 실패하면 커밋된 상태 그대로 배포한다.
+      - id: cs
+        uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          repository: JiwonLee42/CS_STUDY
+          path: cs_study
+          fetch-depth: 0 # 글 날짜(처음 커밋한 날)를 알아내려고
+      - if: steps.cs.outcome == 'success'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - if: steps.cs.outcome == 'success'
+        run: npm ci && node publish.mjs --cs cs_study
+
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

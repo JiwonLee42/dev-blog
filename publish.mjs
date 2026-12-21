@@ -2,20 +2,31 @@
 // 옵시디언 memos/블로그 폴더 → 블로그(blog/posts, blog/posts.js) 발행
 //   node publish.mjs          발행
 //   node publish.mjs --check  파일은 안 바꾸고 무엇이 올라갈지만 보여 줌
+//   node publish.mjs --cs <CS_STUDY 폴더>  CS_STUDY 저장소 글도 함께 발행 (GitHub Actions가 배포 때 이렇게 돌림)
+//
+// 글이 들어오는 곳은 두 군데다.
+//   vault: 옵시디언 memos/블로그. 이 컴퓨터에서만 읽을 수 있다.
+//   cs:    GitHub의 JiwonLee42/CS_STUDY 저장소. 배포 때 Actions가 받아 온다.
+// 이번 실행에서 읽을 수 없는 쪽은 지난번 posts.js에 있던 글을 그대로 둔다.
 //
 // 올라가는 글: 블로그 폴더 아래(하위 폴더 포함) .md 중 frontmatter에 publish: true 인 것.
 // 이름이 _ 로 시작하는 폴더(_템플릿 등)는 건너뜀.
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { marked } from 'marked'; // 없으면 dev-blog 폴더에서 npm install
 
-const VAULT = '/Users/ijiwon/Documents/memos';
+const VAULT = process.env.VAULT_DIR || '/Users/ijiwon/Documents/memos';
 const SRC = path.join(VAULT, '블로그');
 const BLOG = path.join(path.dirname(new URL(import.meta.url).pathname), 'blog');
 const OUT = path.join(BLOG, 'posts');
 const IMG = path.join(OUT, 'img');
 const CATS = ['network', 'cs', 'db', 'spring', 'lang', 'infra', 'trouble', 'interview'];
 const CHECK = process.argv.includes('--check');
+const csArg = process.argv.indexOf('--cs');
+const CS_DIR = csArg > 0 ? path.resolve(process.argv[csArg + 1] || '') : null;
+const CS_REPO = 'https://github.com/JiwonLee42/CS_STUDY';
+const HAS_VAULT = fs.existsSync(SRC);
 const SITE = 'https://jiwonlee42.github.io/dev-blog/';
 const PAGES = path.join(BLOG, 'p'); // 글별 정적 페이지: p/<slug>/index.html
 const CAT_INFO = { network: ['network', '네트워크'], cs: ['algo', '알고리즘'], db: ['db', '데이터베이스'], spring: ['spring', '스프링'],
@@ -73,7 +84,7 @@ const summarize = md => md.replace(/```[\s\S]*?```/g, '').replace(/<[^>]+>/g, ' 
 
 // 1) 글 모으기
 const posts = [];
-for (const file of walk(SRC)) {
+for (const file of HAS_VAULT ? walk(SRC) : []) {
   const raw = fs.readFileSync(file, 'utf8').replace(/\r/g, '');
   const { meta, body } = parse(raw);
   if (!yes(meta.publish)) continue;
@@ -83,11 +94,72 @@ for (const file of walk(SRC)) {
   if (!CATS.includes(cat)) { warn.push(`${rel}: category가 없거나 잘못됐어요 (${cat ?? '비어 있음'}). 건너뜀`); continue; }
   const date = /^\d{4}-\d{2}-\d{2}$/.test(meta.date || '') ? meta.date : fs.statSync(file).mtime.toISOString().slice(0, 10);
   if (!meta.date) warn.push(`${rel}: date가 없어 파일 수정일(${date})을 썼어요`);
-  posts.push({ file, rel, name, body, id: meta.slug || slugOf(name), cat, date,
+  posts.push({ src: 'vault', file, rel, name, body, id: meta.slug || slugOf(name), cat, date,
     title: meta.title || name, tags: Array.isArray(meta.tags) ? meta.tags : meta.tags ? [meta.tags] : [], sum: meta.summary });
 }
+
+// 지난번 발행 결과 (이번에 못 읽는 쪽의 글을 그대로 두기 위해)
+const previous = (() => {
+  try {
+    const code = fs.readFileSync(path.join(BLOG, 'posts.js'), 'utf8');
+    return new Function(code + '; return POSTS;')().map(p => ({ ...p, src: p.src || 'vault' }));
+  } catch { return []; }
+})();
+const keep = src => previous.filter(p => p.src === src).map(p => ({ ...p, kept: true, rel: `(지난번 ${src})`,
+  sum: p.sum, md: fs.existsSync(path.join(OUT, `${p.id}.md`)) ? fs.readFileSync(path.join(OUT, `${p.id}.md`), 'utf8') : '' }));
+const kept = [...(HAS_VAULT ? [] : keep('vault')), ...(CS_DIR ? [] : keep('cs'))];
+
+// CS_STUDY 글: 주제 문서는 기본으로 올라가고, publish: false 이면 빠진다
+const CS_SKIP = /^(daily|면접질문)\//;              // 날짜별 기록, 면접 질문(블로그에 따로 있음)
+const CS_FOLDER = [[/^cs\/database\//, 'db'], [/^cs\/network\//, 'network'], [/^cs\//, 'cs'], [/^backend\//, 'spring'],
+  [/^language\//, 'lang'], [/^android\//, 'lang'], [/^infra\//, 'infra'], [/^projects\//, 'trouble']];
+const csSlug = name => name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '');
+const catFrom = v => { if (!v) return null; v = String(v).trim();
+  return CATS.find(c => c === v || CAT_INFO[c][0] === v || CAT_INFO[c][1] === v) || null; };
+function gitDate(file) {
+  try {
+    const out = execFileSync('git', ['-C', CS_DIR, 'log', '--diff-filter=A', '--follow', '--format=%as', '--', path.relative(CS_DIR, file)], { encoding: 'utf8' }).trim().split('\n');
+    return out[out.length - 1] || null;
+  } catch { return null; }
+}
+if (CS_DIR) {
+  if (!fs.existsSync(CS_DIR)) throw new Error(`CS_STUDY 폴더가 없어요: ${CS_DIR}`);
+  for (const file of walk(CS_DIR)) {
+    const rel = path.relative(CS_DIR, file).split(path.sep).join('/');
+    const base = path.basename(file, '.md');
+    if (CS_SKIP.test(rel) || /^(README|topic-template)$/i.test(base) || /guide/i.test(base)) continue;
+    const { meta, body } = parse(fs.readFileSync(file, 'utf8').replace(/\r/g, ''));
+    if (meta.publish !== undefined && !yes(meta.publish)) continue;
+    const cat = catFrom(meta.category) || (CS_FOLDER.find(([re]) => re.test(rel)) || [])[1];
+    if (!cat) { warn.push(`CS_STUDY/${rel}: 카테고리를 정할 수 없어요. frontmatter에 category를 넣어 주세요. 건너뜀`); continue; }
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(meta.date || '') ? meta.date : gitDate(file) || new Date().toISOString().slice(0, 10);
+    const name = base.normalize('NFC');
+    posts.push({ src: 'cs', file, rel: `CS_STUDY/${rel}`, name, body, csRel: rel, id: meta.slug || csSlug(name), cat, date,
+      title: meta.title || name.replace(/_/g, ' '), tags: Array.isArray(meta.tags) ? meta.tags : meta.tags ? [meta.tags] : [], sum: meta.summary });
+  }
+}
+// CS_STUDY 마크다운 → 블로그 마크다운: 첫 제목 줄 빼기, 상대 경로 링크와 이미지는 GitHub 주소로
+function convertCs(p) {
+  const dir = path.posix.dirname(p.csRel);
+  const abs = (u, raw) => {
+    if (/^([a-z]+:|#|\/)/i.test(u)) return u;
+    const target = path.posix.normalize(path.posix.join(dir, decodeURI(u)));
+    return raw ? `https://raw.githubusercontent.com/JiwonLee42/CS_STUDY/HEAD/${encodeURI(target)}` : `${CS_REPO}/blob/HEAD/${encodeURI(target)}`;
+  };
+  const fences = [];
+  let md = p.body.replace(/(^|\n)(```|~~~)[\s\S]*?\n\2[^\n]*/g, m => `\u0000${fences.push(m) - 1}\u0000`);
+  md = md.replace(/^\s*#\s+.*\n/, '');
+  md = md.replace(/(!?)\[([^\]]*)\]\(<([^>]+)>\)|(!?)\[([^\]]*)\]\(([^)\s]+)\)/g, (m, b1, t1, u1, b2, t2, u2) => {
+    const bang = b1 ?? b2, text = t1 ?? t2, u = u1 ?? u2;
+    return `${bang}[${text}](${abs(u, bang === '!').replace(/\)/g, '%29')})`;
+  });
+  md = md.replace(/\u0000(\d+)\u0000/g, (_, i) => fences[i]);
+  return md.trim() + '\n';
+}
+
 const seen = new Map();
-for (const p of posts) { if (seen.has(p.id)) throw new Error(`slug가 겹쳐요: ${p.id} (${seen.get(p.id)}, ${p.rel})`); seen.set(p.id, p.rel); }
+for (const p of [...posts, ...kept]) seen.has(p.id) ? warn.push(`slug가 겹쳐서 뒤쪽 글은 뺐어요: ${p.id} (${seen.get(p.id)}, ${p.rel})`) : seen.set(p.id, p.rel);
+const dupes = new Set(); { const s = new Set(); for (const p of [...posts, ...kept]) { if (s.has(p.id)) dupes.add(p); s.add(p.id); } }
 const byName = new Map(posts.map(p => [p.name.normalize('NFC'), p]));
 
 // 2) 옵시디언 문법 → 블로그 마크다운
@@ -122,7 +194,7 @@ function convert(p) {
   return md.trim() + '\n';
 }
 
-const outPosts = posts.map(p => ({ ...p, md: convert(p) }))
+const outPosts = [...posts.map(p => ({ ...p, md: p.src === 'cs' ? convertCs(p) : convert(p) })), ...kept].filter(p => !dupes.has(p))
   .sort((a, b) => b.date.localeCompare(a.date) || a.title.localeCompare(b.title));
 
 // 3) 쓰기
@@ -130,13 +202,13 @@ const q = s => JSON.stringify(s);
 const manifest = `// 자동 생성 파일 — 직접 고치지 마세요.
 // 글은 옵시디언 memos/블로그 폴더에서 쓰고, dev-blog 폴더에서 node publish.mjs 로 발행해요.
 var POSTS = [
-${outPosts.map(p => `  {id:${q(p.id)}, cat:${q(p.cat)}, date:${q(p.date)}, title:${q(p.title)},\n   sum:${q(p.sum || summarize(p.md))}, tags:${q(p.tags)}},`).join('\n')}
+${outPosts.map(p => `  {id:${q(p.id)}, src:${q(p.src)}, cat:${q(p.cat)}, date:${q(p.date)}, title:${q(p.title)},\n   sum:${q(p.sum || summarize(p.md))}, tags:${q(p.tags)}},`).join('\n')}
 ];
 `;
 if (!CHECK) {
   fs.mkdirSync(IMG, { recursive: true });
   for (const f of fs.readdirSync(OUT)) if (f.endsWith('.md')) fs.unlinkSync(path.join(OUT, f));
-  for (const f of fs.readdirSync(IMG)) if (!images.has(f)) fs.unlinkSync(path.join(IMG, f));
+  if (HAS_VAULT) for (const f of fs.readdirSync(IMG)) if (!images.has(f)) fs.unlinkSync(path.join(IMG, f)); // 볼트가 없으면 이미지는 그대로 둔다
   for (const p of outPosts) fs.writeFileSync(path.join(OUT, `${p.id}.md`), p.md);
   for (const [out, src] of images) fs.copyFileSync(src, path.join(IMG, out));
   fs.writeFileSync(path.join(BLOG, 'posts.js'), manifest);
@@ -195,7 +267,8 @@ ${outPosts.map(p => `  <url><loc>${SITE + postUrl(p.id)}</loc><lastmod>${p.date}
   fs.writeFileSync(path.join(BLOG, 'sitemap.xml'), sitemap);
 }
 
-const count = CATS.map(c => `${c} ${outPosts.filter(p => p.cat === c).length}`).join(' · ');
+const bySrc = ['vault', 'cs'].map(s => `${s} ${outPosts.filter(p => p.src === s).length}${outPosts.some(p => p.src === s && p.kept) ? '(지난번 그대로)' : ''}`).join(' · ');
+const count = bySrc + '\n' + CATS.map(c => `${c} ${outPosts.filter(p => p.cat === c).length}`).join(' · ');
 console.log(`${CHECK ? '[확인만] ' : ''}글 ${outPosts.length}편, 이미지 ${images.size}개 ${CHECK ? '올라갈 예정' : '발행 완료'}`);
 console.log(count);
 if (warn.length) console.log('\n확인할 것:\n- ' + warn.join('\n- '));

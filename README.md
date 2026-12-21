@@ -29,6 +29,16 @@ node publish.mjs --check  # 바꾸지 않고 검사만
 
 3. 커밋하고 `main`에 push하면 GitHub Actions가 배포한다.
 
+## CS_STUDY 글 (자동)
+
+[CS_STUDY](https://github.com/JiwonLee42/CS_STUDY) 저장소의 주제 문서도 블로그에 올라간다. 배포할 때 GitHub Actions가 CS_STUDY를 받아 와서 `node publish.mjs --cs cs_study`로 합친다. 이 저장소에 커밋되지는 않는다.
+
+- 올라가는 글: README, 양식, `daily/`, `면접질문/`을 뺀 .md 전부. 빼고 싶으면 맨 위에 `publish: false`.
+- 카테고리: 폴더로 정한다 (`cs/database` 데이터베이스, `cs/network` 네트워크, `cs` 알고리즘, `backend` 스프링, `language`·`android` Kotlin·Java, `infra` 인프라, `projects` 트러블슈팅·회고). 다르게 하려면 frontmatter `category:`.
+- 그 밖에 frontmatter로 `title`, `date`, `slug`, `summary`, `tags`를 바꿀 수 있다. 날짜가 없으면 처음 커밋한 날.
+- 반영 시점: CS_STUDY에 푸시하면 바로(CS_STUDY에 `BLOG_DISPATCH_TOKEN` 시크릿이 있을 때), 없으면 매시 17분 배포 때.
+- 로컬에서 미리 보려면: `node publish.mjs --cs <CS_STUDY 폴더>` (커밋 전에 그냥 `node publish.mjs`로 되돌리기).
+
 ## 로컬에서 보기
 
 ```bash
@@ -37,4 +47,4 @@ python3 -m http.server 5178 --directory blog
 
 ## 방문자 수와 조회수
 
-`blog/counter.js`가 Abacus(계정 없는 무료 카운터)로 센다. 방문자는 브라우저당 하루 한 번, 글 조회수는 세션당 한 번 올라가고, localhost에서는 올리지 않는다.
+`blog/counter.js`가 GoatCounter로 센다. 맨 위 `CODE`에 GoatCounter 사이트 이름을 넣으면 켜지고, 비어 있으면 숫자를 숨긴다. GoatCounter 설정에서 "Allow adding visitor counts on your website"를 켜야 숫자를 읽을 수 있다.
