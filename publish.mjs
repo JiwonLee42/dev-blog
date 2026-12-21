@@ -111,7 +111,7 @@ const kept = [...(HAS_VAULT ? [] : keep('vault')), ...(CS_DIR ? [] : keep('cs'))
 
 // CS_STUDY 글: 주제 문서는 기본으로 올라가고, publish: false 이면 빠진다
 const CS_SKIP = /^(daily|면접질문)\//;              // 날짜별 기록, 면접 질문(블로그에 따로 있음)
-const CS_FOLDER = [[/^cs\/database\//, 'db'], [/^cs\/network\//, 'network'], [/^cs\//, 'cs'], [/^backend\//, 'spring'],
+const CS_FOLDER = [[/^cs\/database\//, 'db'], [/^cs\/network\//, 'network'], [/^cs\//, 'cs'], [/^backend\/infra\//, 'infra'], [/^backend\//, 'spring'],
   [/^language\//, 'lang'], [/^android\//, 'lang'], [/^infra\//, 'infra'], [/^projects\//, 'trouble']];
 const csSlug = name => name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '');
 const catFrom = v => { if (!v) return null; v = String(v).trim();
@@ -134,8 +134,11 @@ if (CS_DIR) {
     if (!cat) { warn.push(`CS_STUDY/${rel}: 카테고리를 정할 수 없어요. frontmatter에 category를 넣어 주세요. 건너뜀`); continue; }
     const date = /^\d{4}-\d{2}-\d{2}$/.test(meta.date || '') ? meta.date : gitDate(file) || new Date().toISOString().slice(0, 10);
     const name = base.normalize('NFC');
+    // 파일 이름이 compose1, lazy-layouts 처럼 영문 약칭이면 본문 첫 # 제목을 글 제목으로 쓴다
+    const h1 = (body.match(/^# (.+)$/m) || [])[1]?.replace(/`/g, '').replace(/^[^\p{L}\p{N}]+/u, '').trim();
+    const title = meta.title || (/^[a-z0-9_-]+$/i.test(name) && h1 ? h1 : name.replace(/_/g, ' '));
     posts.push({ src: 'cs', file, rel: `CS_STUDY/${rel}`, name, body, csRel: rel, id: meta.slug || csSlug(name), cat, date,
-      title: meta.title || name.replace(/_/g, ' '), tags: Array.isArray(meta.tags) ? meta.tags : meta.tags ? [meta.tags] : [], sum: meta.summary });
+      title, tags: Array.isArray(meta.tags) ? meta.tags : meta.tags ? [meta.tags] : [], sum: meta.summary });
   }
 }
 // CS_STUDY 마크다운 → 블로그 마크다운: 첫 제목 줄 빼기, 상대 경로 링크와 이미지는 GitHub 주소로
