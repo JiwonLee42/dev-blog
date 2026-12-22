@@ -30,9 +30,12 @@ const CS_REPO = 'https://github.com/JiwonLee42/CS_STUDY';
 const HAS_VAULT = fs.existsSync(SRC);
 const SITE = 'https://jiwonlee42.github.io/dev-blog/';
 const PAGES = path.join(BLOG, 'p'); // 글별 정적 페이지: p/<slug>/index.html
-const CAT_INFO = { network: ['network', '네트워크'], cs: ['algo', '알고리즘'], db: ['db', '데이터베이스'], spring: ['spring', '스프링'],
-  lang: ['kotlin', 'Kotlin·Java'], infra: ['infra', '인프라'], trouble: ['incident', '트러블슈팅·회고'],
-  cert: ['cert', '자격증 공부'], books: ['books', '책 읽기'], interview: ['interview', '면접 질문 정리'] };
+const CAT_INFO = { network: ['network', 'Network'], cs: ['algorithm', 'Algorithm'], db: ['database', 'Database'], spring: ['spring', 'Spring'],
+  lang: ['language', 'Language'], infra: ['infra', 'Infra'], trouble: ['troubleshooting', 'Troubleshooting'],
+  cert: ['certificates', 'Certificates'], books: ['books', 'Books'], interview: ['interview', 'Interview'] };
+// frontmatter에 적어도 알아듣는 다른 이름들 (예전 한글 이름 포함)
+const CAT_ALIAS = { '네트워크': 'network', '알고리즘': 'cs', algo: 'cs', '데이터베이스': 'db', '스프링': 'spring', kotlin: 'lang', 'Kotlin·Java': 'lang', '인프라': 'infra',
+  incident: 'trouble', '트러블슈팅': 'trouble', '트러블슈팅·회고': 'trouble', '자격증 공부': 'cert', '책 읽기': 'books', '면접 질문 정리': 'interview' };
 const postUrl = id => `p/${encodeURIComponent(id)}/`;
 
 const warn = [];
@@ -117,7 +120,7 @@ const CS_FOLDER = [[/^cs\/database\//, 'db'], [/^cs\/network\//, 'network'], [/^
   [/^language\//, 'lang'], [/^android\//, 'lang'], [/^infra\//, 'infra'], [/^projects\//, 'trouble'], [/^cert\//, 'cert'], [/^books\//, 'books'], [/^면접질문\//, 'interview']];
 const csSlug = name => name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '');
 const catFrom = v => { if (!v) return null; v = String(v).trim();
-  return CATS.find(c => c === v || CAT_INFO[c][0] === v || CAT_INFO[c][1] === v) || null; };
+  return CATS.find(c => c === v || CAT_INFO[c][0] === v || CAT_INFO[c][1] === v) || CAT_ALIAS[v] || null; };
 function gitDate(file) {
   try {
     const out = execFileSync('git', ['-C', CS_DIR, 'log', '--diff-filter=A', '--follow', '--format=%as', '--', path.relative(CS_DIR, file)], { encoding: 'utf8' }).trim().split('\n');

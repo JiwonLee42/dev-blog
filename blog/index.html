@@ -9,6 +9,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>jiwon.log | 이지원의 기술 블로그</title>
 <meta name="description" content="이지원의 기술 블로그. 백엔드를 중심으로 AI, FastAPI, Android, React까지 프로젝트에서 부딪힌 문제와 공부한 내용을 기록합니다.">
+<meta name="theme-color" content="#0d1840">
 <link rel="canonical" href="https://jiwonlee42.github.io/dev-blog/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="jiwon.log">
@@ -19,13 +20,13 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@latest/dist/galmuri.css">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Doto:wght@700;900&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=14">
+<link rel="stylesheet" href="style.css?v=20">
 </head>
 <body>
 
 <header class="pill" aria-label="사이트">
   <a class="brand" href="index.html"><span class="glyph" aria-hidden="true"></span>jiwon.log</a>
-  <nav><a href="#feed">글</a><a href="#city" data-open="trouble">트러블슈팅</a><a href="#" data-info>소개</a><a class="ext" href="https://jiwonlee42.github.io/portfolio_web/" target="_blank" rel="noopener">포트폴리오</a><a class="ext" href="https://github.com/JiwonLee42" target="_blank" rel="noopener">GitHub</a><a class="ext" href="https://velog.io/@jayaione_ele" target="_blank" rel="noopener">Velog</a></nav>
+  <nav><a href="#feed">글</a><a href="#city" data-open="trouble">Troubleshooting</a><a href="#" data-info>소개</a><a class="ext" href="https://jiwonlee42.github.io/portfolio_web/" target="_blank" rel="noopener">포트폴리오</a><a class="ext" href="https://github.com/JiwonLee42" target="_blank" rel="noopener">GitHub</a><a class="ext" href="https://velog.io/@jayaione_ele" target="_blank" rel="noopener">Velog</a></nav>
   <button class="menu" id="infoOpen" type="button" aria-label="내 소개 열기">INFO</button>
 </header>
 
@@ -39,15 +40,15 @@
   <div class="hero-copy">
     <div class="hero-title">
       <p class="visits" id="visits" hidden><span class="dot" aria-hidden="true"></span><span id="vTodayWrap">오늘 <b id="vToday">0</b></span><span>전체 방문자 <b id="vTotal">0</b></span></p>
-      <h1 aria-label="JIWONLEE DEVELOPER.">JIWONLEE<br>DEVELOPER.</h1>
+      <h1 aria-label="JIWONLEE DEVELOPER">JIWONLEE<br>DEVELOPER</h1>
     </div>
     <div class="hero-side">
-      <p>이지원의 기술 블로그입니다. 백엔드를 중심으로 AI, FastAPI, Android, React까지 다루며, 풀스택과 AX 개발자를 지향합니다.</p>
-      <a class="cta" href="https://jiwonlee42.github.io/portfolio_web/" target="_blank" rel="noopener"><span class="cta-ico" aria-hidden="true"></span><span class="cta-txt">포트폴리오 보기<small>새 탭에서 열려요</small></span></a>
+      <p>Spring Boot · JPA · Redis · AI · FastAPI · Android · React</p>
       <p class="socials"><a href="https://github.com/JiwonLee42" target="_blank" rel="noopener">GitHub</a><a href="https://velog.io/@jayaione_ele" target="_blank" rel="noopener">Velog</a></p>
     </div>
   </div>
-  <p class="city-hint" id="hint"><span class="blink" aria-hidden="true"></span>건물을 눌러 카테고리 열기</p>
+  <button class="enter" id="enter" type="button">Enter a city</button>
+  <p class="city-hint" id="hint"><span class="blink" aria-hidden="true"></span>건물을 눌러 카테고리 열기, 끌어서 둘러보기</p>
 
   <aside class="info-hub" id="infoHub" aria-hidden="true" aria-labelledby="infoTitle">
     <button class="info-close" id="infoClose" type="button" aria-label="소개 닫기">닫기 <kbd>esc</kbd></button>
@@ -92,7 +93,7 @@
 
 <!-- ============ INTERVIEW ============ -->
 <section class="qa wrap" id="interview">
-  <div class="feed-head"><div><p class="section-kicker">Interview</p><h2 class="px">면접 질문 정리</h2></div><span class="section-note" id="qaCount"></span></div>
+  <div class="feed-head"><div><p class="section-kicker">Q&amp;A</p><h2 class="px">INTERVIEW</h2></div><span class="section-note" id="qaCount"></span></div>
   <ol class="qa-grid" id="qaGrid"></ol>
 </section>
 
@@ -102,8 +103,8 @@
 </footer>
 
 <script src="posts.js?v=6097e7e9"></script>
-<script src="data.js?v=6"></script>
-<script src="city.js?v=9"></script>
+<script src="data.js?v=8"></script>
+<script src="city.js?v=17"></script>
 <script src="counter.js?v=2"></script>
 <script>
 Counter.visit().then(function(v){
@@ -124,7 +125,7 @@ const categoryMore=document.getElementById('categoryMore');
 const categoryPostMore=document.getElementById('categoryPostMore');
 let categoriesExpanded=false;
 let categoryPostsExpanded=false;
-function renderTabs(){const visible=CATS.filter(c=>c.posts.length).slice(0,categoriesExpanded?CATS.length:6);tabsEl.innerHTML=`<button role="tab" aria-selected="true" data-c="all">전체</button>`+visible.map(c=>`<button role="tab" aria-selected="false" data-c="${c.id}">${c.name}</button>`).join('');categoryMore.hidden=CATS.filter(c=>c.posts.length).length<=6;categoryMore.textContent=categoriesExpanded?'접기 ↥':'더보기 ↗'}
+function renderTabs(){const visible=CATS.filter(c=>c.posts.length).slice(0,categoriesExpanded?CATS.length:6);tabsEl.innerHTML=`<button role="tab" aria-selected="true" data-c="all">All</button>`+visible.map(c=>`<button role="tab" aria-selected="false" data-c="${c.id}">${c.name}</button>`).join('');categoryMore.hidden=CATS.filter(c=>c.posts.length).length<=6;categoryMore.textContent=categoriesExpanded?'접기 ↥':'더보기 ↗'}
 renderTabs();
 categoryMore.addEventListener('click',()=>{categoriesExpanded=!categoriesExpanded;renderTabs()});
 function renderRows(f){const posts=all.filter(p=>f==='all'||p.cat.id===f),visible=categoryPostsExpanded?posts:posts.slice(0,6);rowsEl.innerHTML=posts.length?visible.map(p=>postCard(p)).join(''):'<li class="empty-state">글이 없습니다.</li>';categoryPostMore.hidden=posts.length<=6;categoryPostMore.innerHTML=categoryPostsExpanded?'글 접기 <span>↥</span>':'글 더보기 <span>↗</span>'}
