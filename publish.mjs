@@ -14,6 +14,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { marked } from 'marked'; // 없으면 dev-blog 폴더에서 npm install
 
 const VAULT = process.env.VAULT_DIR || '/Users/ijiwon/Documents/memos';
@@ -220,7 +221,8 @@ if (!CHECK) {
   fs.writeFileSync(path.join(BLOG, 'posts.json'), JSON.stringify(outPosts.map(p => ({ id: p.id, cat: p.cat, catName: CAT_INFO[p.cat][1],
     date: p.date, title: p.title, sum: p.sum || summarize(p.md), tags: p.tags, url: SITE + postUrl(p.id) }))) + '\n');
   const html = ['index.html', 'post.html'].map(f => path.join(BLOG, f));
-  const v = Date.now().toString(36);
+  // 글 목록이 바뀔 때만 주소가 바뀌게 내용 해시로 (매번 시각을 쓰면 바뀐 게 없어도 페이지 85개가 다 바뀐다)
+  const v = createHash('sha1').update(manifest).digest('hex').slice(0, 8);
   for (const f of html) fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace(/posts\.js\?v=[\w]+/g, `posts.js?v=${v}`));
   writePages();
 }
