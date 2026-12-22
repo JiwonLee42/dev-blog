@@ -52,7 +52,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .city.zoomed .hero-copy{opacity:0}
 .city-hint{position:absolute;z-index:3;left:32px;bottom:26px;background:rgba(10,16,48,.82);padding:7px 12px;border-radius:6px;font-family:var(--mono);font-size:13px;color:var(--accent);display:flex;align-items:center;gap:10px;transition:opacity .4s}
 .city.zoomed .city-hint{opacity:0}
-.city.alley .city-hint{opacity:0}
+.city.alley .city-hint,.city.flying .city-hint{opacity:0}
 .enter{position:absolute;z-index:4;left:50%;bottom:44px;transform:translateX(-50%);padding:13px 22px;border-radius:8px;border:1px solid #40dcff;background:rgba(10,16,48,.82);color:#d9f7ff;font-family:var(--px);font-size:16px;box-shadow:0 0 26px rgba(64,220,255,.35);transition:background-color .15s,color .15s}
 .enter:hover{background:#40dcff;color:#0a1030}
 .enter[hidden]{display:none}
@@ -142,7 +142,7 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-r
 .foot-links a{text-underline-offset:4px;color:var(--text)}
 
 @media (max-width:860px){
-  .wrap{padding:0 20px}
+  .wrap{padding:0 20px}.recent{padding-top:20px}
   .pill{left:16px;right:16px;transform:none;justify-content:space-between}
   .pill nav{display:none}
   .hero-copy{top:86px;left:20px;right:20px;flex-direction:column;align-items:flex-start;gap:12px}

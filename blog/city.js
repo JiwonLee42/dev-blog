@@ -8,13 +8,15 @@ const panel=document.getElementById('panel');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const small=()=>innerWidth<760;
 
-const FOV=.82,TAN=Math.tan(FOV/2),PX=2;let SS=2;   // 화각, 도트 크기(css px), 안티앨리어싱 배율
+const FOV=.82,TAN=Math.tan(FOV/2);let PX=devicePixelRatio>=1.5?.5:1,SS=PX<1?(small()?1:1.5):2;   // 화각, 도트 크기(css px), 안티앨리어싱 배율
 let W,H,w,h,mobile=null,boxes=[];
 let hover=null,sel=null,mouse={x:.5,y:.5,in:false},drag=null,dragged=false,spin=0,spinT=0,lift=0;
 let cam=null,camT=null,basis=null,t0=null,rise=reduce?1:0,flow=0,warp=0,warpT=9,tanV=TAN;
 // ride: 0 = 골목 인트로에서 기다리는 중, 0~1 = 날아오르는 중, 1 = 도시. 같은 탭에서 다시 오면 바로 도시를 보여 준다
 let ride=1;try{ride=reduce||sessionStorage.getItem('city-in')||scrollY>200?1:0}catch{}
-if(ride)rise=reduce?1:0;const RIDE=4.2;let flying=false;const vel={};
+if(ride)rise=reduce?1:0;let flying=false,skip=false,land=null,fl=0,way=null;   // fl: 날기 시작한 뒤 흐른 초, way: 비행 경로
+const SPEED=1.4,DRIVE=7.8,AIR=[6.7,8.9],DOWN=[9.6,11.9];                                       // 도로를 달리는 시간, 항공뷰로 솟는 구간, 내려앉는 구간
+const vel={};
 
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),mix=(a,b,k)=>a+(b-a)*k;
 const smooth=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
@@ -79,6 +81,11 @@ function buildRoad(){
     const t1=Math.atan2(c[0]-p[0],-(c[2]-p[2])),t0=Math.atan2(p[0]-d[0],-(p[2]-d[2])),bank=clamp((t1-t0)*.55,-.5,.5);      // 굽은 곳에서는 안쪽으로 기운다
     for(const e of[-1,1])V.push(p[0]-tz*half*e*Math.cos(bank),p[1]-e*Math.sin(bank)*half,p[2]+tx*half*e*Math.cos(bank),e,len)}
   road={at,data:new Float32Array(V),n:(N+1)*2,len};
+  // 비행 경로: 골목을 나와 도로에 올라타고 도로를 따라간다. 같은 빠르기로 달리게 길이로 다시 잰다
+  const K=[[0,2.3,GATE+60],[0,2.3,GATE+36],[0,2.7,GATE+14],[0,3.4,GATE-9],...(mobile?[[4,4.4,36],[7.6,4.2,21]]:[[6,4.6,37],[10.4,4.6,20]])];
+  for(let u=mobile?.13:.22;u<.86;u+=.07){const q=at(u);const n=Math.exp(-(((q[2]+(mobile?14.8:13.7))/3.5)**2));K.push([q[0],q[1]+mix(1.75,mobile?3.2:1.1,n),q[2]])}
+  way=[];let run=0,pv=K[1];
+  for(let i=1;i<K.length-2;i++)for(let j=0;j<24;j++){const t=j/24,[a,b,c,d]=[K[i-1],K[i],K[i+1],K[i+2]],q=[0,1,2].map(k=>.5*(2*b[k]+(c[k]-a[k])*t+(2*a[k]-5*b[k]+4*c[k]-d[k])*t*t+(3*b[k]-a[k]-3*c[k]+d[k])*t*t*t));run+=Math.hypot(...q.map((v,k)=>v-pv[k]));pv=q;way.push([run,q])}
   for(let i=1;i<(mobile?7:9);i++){const q=at(i/(mobile?8:10));box(q[0],0,q[2],.22,q[1]-.12,.22,.62,.26,-1,PLAIN)}
 }
 /* 인트로 골목: 양옆의 어두운 벽, 젖은 바닥, 끝에서 빛나는 문 모양 탑, 그 앞에 선 사람 */
@@ -126,6 +133,7 @@ function layout(){
     const bw=c.w=1.6+c.bw*17,d=c.d=2.3+(i*37%10)*.08,bh=c.h,top=(dx,y,dz,sx,sy,sz,kind=PLAIN,lum=.3)=>b(dx,bh+y,dz,sx,sy,sz,kind,lum);
     b(0,0,0,bw,bh,d,BUILDING,.27);b(0,0,0,bw+.5,.28,d+.5,PLAIN,.34);
     [[-1,1],[1,1],[1,-1],[-1,-1]].forEach(([x,z])=>b(x*bw/2,.28,z*d/2,.09,bh-.28,.09,PLAIN,.72));        // 모서리 네온
+    b(0,bh-.16,0,bw+.2,.08,d+.2,PLAIN,.4);b(0,bh-.04,0,bw+.12,.1,d+.12,PLAIN,.5);                       // 옥상 처마
     if(c.top==='mast'){top(0,0,0,1,.45,1);top(0,.45,0,.12,2,.12,PLAIN,.6);top(0,2.45,0,.26,.26,.26,GLOW,1)}
     if(c.top==='step'){top(0,0,0,bw*.74,1,d*.74,BUILDING);top(0,1,0,bw*.42,.8,d*.42)}
     if(c.top==='spire'){for(let k=0;k<5;k++)top(0,k*.5,0,bw*(.7-k*.14),.5,d*(.7-k*.14));top(0,2.5,0,.1,1.3,.1,PLAIN,.7)}
@@ -185,12 +193,22 @@ function focus(c){
   if(mobile)return{x:c.cx,y:c.h*.55,z:c.cz,yaw,pitch:.3,dist,sx:0,sy:.5};
   return{x:c.cx,y:c.h*.52,z:c.cz,yaw,pitch:.24,dist,sx:-.3,sy:-.06};
 }
+const onWay=d=>{let i=way.findIndex(w=>w[0]>d);if(i<0)return way[way.length-1][1];if(!i)return way[0][1];const a=way[i-1],b=way[i],k=(d-a[0])/(b[0]-a[0]||1);return a[1].map((v,n)=>mix(v,b[1][n],k))};
+// 비행 중의 카메라: 도로 주행 → 높이 솟아 내려다보는 항공뷰 → 평소 자리(home)
+function flight(t,hm){
+  const L=way[way.length-1][0],x=clamp(fl/DRIVE,0,1),d=(L-10)*(x<.18?x*x/.36:x-.09)/.91,q=onWay(d),n=onWay(d+10),sway=1-smooth(0,25,d),nl=n.map((v,i)=>v-q[i]);
+  nl[1]-=smooth(45,75,d)*1.1;nl[0]-=cam.mx*.5*sway;const m=Math.hypot(...nl);
+  let c={e:[q[0]+(cam.mx*1.5+Math.sin(t*.4)*.12)*sway,q[1]-cam.my*.7*sway,q[2]],f:nl.map(v=>v/m),sx:0,sy:mix(-.34,-.12,smooth(40,70,d)),dist:hm.dist};
+  const k1=smooth(...AIR,fl),k2=smooth(...DOWN,fl),yaw=mix(.5,-.1,smooth(AIR[0],DOWN[1],fl)),pt=1.08,air={e:[1+Math.sin(yaw)*22,mobile?62:50,-14+Math.cos(yaw)*22],f:[-Math.sin(yaw)*Math.cos(pt),-Math.sin(pt),-Math.cos(yaw)*Math.cos(pt)],sx:0,sy:0,dist:mobile?62:50};
+  c=blend(blend(c,air,k1),hm,k2);c.d=d;c.k1=k1;c.k2=k2;return c;
+}
+const blend=(a,b,k)=>{const v=(p,q)=>p.map((z,i)=>mix(z,q[i],k)),f=v(a.f,b.f),m=Math.hypot(...f)||1;return{e:v(a.e,b.e),f:f.map(z=>z/m),sx:mix(a.sx,b.sx,k),sy:mix(a.sy,b.sy,k),dist:mix(a.dist,b.dist,k)}};
 function stepCamera(t,dt){
   const k=reduce?1:1-Math.exp(-dt*3.6);
   // 스프링(튕김 없음)으로 움직여서 출발과 도착이 모두 부드럽다
   for(const key in camT){if(reduce){cam[key]=camT[key];continue}const o=4.4;vel[key]=(vel[key]||0)+((camT[key]-cam[key])*o*o-2*o*(vel[key]||0))*dt;cam[key]+=vel[key]*dt}
-  warpT+=dt;if(flying&&ride<1)ride=Math.min(1,ride+dt/RIDE);
-  warp=reduce?0:Math.max(Math.sin(clamp(warpT/1.15,0,1)*Math.PI),ride<1?Math.sin(smooth(0,.75,ride)*Math.PI)*.95:0);
+  warpT+=dt;if(flying&&ride<1)fl+=dt*SPEED;
+  warp=reduce?0:Math.max(Math.sin(clamp(warpT/1.15,0,1)*Math.PI),ride<1&&!land?smooth(0,1.2,fl)*(1-smooth(2,3.4,fl)*.6)*(1-smooth(AIR[0]-.4,AIR[1]-.8,fl))*.9:0);
   tanV=TAN*(1+warp*.28);flow+=dt*(1+warp*3.2);
   spin=mix(spin,spinT,reduce?1:1-Math.exp(-dt*7));
   const free=sel?.35:1,mx=reduce||drag?0:(mouse.x-.5),my=reduce||drag?0:(mouse.y-.5);
@@ -199,14 +217,18 @@ function stepCamera(t,dt){
   const yaw=cam.yaw+spin+(cam.mx*-.5+idle)*free-intro*.5;
   const pitch=clamp(cam.pitch+cam.my*.2*free+intro*.35+lift*.55-(sel&&!mobile?warp*.08:0),.05,1.3),dist=cam.dist*(1+intro*.35);
   let f=[-Math.sin(yaw)*Math.cos(pitch),-Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)],e=[cam.x-f[0]*dist,cam.y-f[1]*dist,cam.z-f[2]*dist];
-  let sx=cam.sx,sy=cam.sy;
-  if(ride<1){                                   // 골목을 지나 문을 통과한 뒤, 도시 위로 솟아오른다
-    const go=smooth(0,.56,ride),j=smooth(.42,1,ride),sway=1-go,p=[(cam.mx*1.5+Math.sin(t*.4)*.12)*sway,2.3-cam.my*.7*sway+go*1.1,mix(GATE+36,GATE-9,go)],d=[-cam.mx*.05*sway,.015,-1];
-    e=e.map((v,i)=>mix(p[i],v,j));f=f.map((v,i)=>mix(d[i],v,j));const m=Math.hypot(...f);f=f.map(v=>v/m);sx=mix(0,sx,j);sy=mix(-.34,sy,j);
+  let sx=cam.sx,sy=cam.sy,far=dist;
+  if(ride<1){
+    const hm={e,f,sx,sy,dist},gate=45;let c;
+    if(land){land.k=Math.min(1,land.k+dt/1.5);c=blend(land,hm,smooth(0,1,land.k));ride=Math.max(ride,mix(.6,1,land.k))}
+    else{c=flight(t,hm);
+      if(flying)ride=c.k2>0?mix(.8,1,clamp((fl-DOWN[0])/(DOWN[1]-DOWN[0]),0,1)):c.d<gate?Math.max(1e-4,.56*c.d/gate):mix(.56,.8,clamp((c.d-gate)/60,0,1));
+      if(skip&&c.d>gate+4)land={...c,k:0}}
+    ({e,f,sx,sy}=c);far=c.dist;
   }
   const yw=Math.atan2(-f[0],-f[2]);
   const r=[Math.cos(yw),0,-Math.sin(yw)],u=[r[1]*f[2]-r[2]*f[1],r[2]*f[0]-r[0]*f[2],r[0]*f[1]-r[1]*f[0]];
-  basis={f,r,u,e,dist,a:W/H,sx,sy};
+  basis={f,r,u,e,dist:far,a:W/H,sx,sy};
 }
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 function viewProj(){
@@ -272,9 +294,27 @@ void main(){
       vec2 w=fwidth(g);vec2 m=smoothstep(vec2(.2)-w,vec2(.2)+w,f)*(1.-smoothstep(vec2(.78)-w,vec2(.78)+w,f));
       float far=smoothstep(.5,1.4,max(w.x,w.y));float win=mix(m.x*m.y,.32,far);
       float on=mix(.46,.64,cat)+.3*hash(ci+7.)+hot*.2;
-      lum=mix(lum,lit>.5?on*(abs(vN.x)>.5?.82:1.):lum*.55,win);glow=max(glow,lit*win);
+      // 가까이서만 보이는 세부: 벽기둥, 층 이음매, 창턱, 창틀, 창살, 반쯤 내린 블라인드, 방 안의 빛
+      vec2 near=1.-smoothstep(vec2(.05),vec2(.16),w);float nr=min(near.x,near.y),nb=1.-smoothstep(.028,.07,max(w.x,w.y)),h2=hash(ci+19.),h3=hash(ci.yx+41.);vec2 iq=clamp((f-.2)/.58,0.,1.);
+      float pier=smoothstep(.36,.46,abs(f.x-.5))*near.x,seam=(1.-smoothstep(.0,.05+w.y,min(f.y,1.-f.y)))*near.y,band=step(mod(ci.y,5.),.5)*step(f.y,.14)*near.y;
+      lum*=1.+pier*.28-seam*.4+band*.7;
+      float sill=step(.1,f.y)*step(f.y,.17)*step(.14,f.x)*step(f.x,.84)*nr;lum+=sill*(.1+.12*lit);
+      float bar=max(1.-smoothstep(.03,.03+w.x*2.4,abs(iq.x-.5)),step(.5,h2)*(1.-smoothstep(.03,.03+w.y*2.4,abs(iq.y-.62))));
+      float rim=1.-smoothstep(.04,.1,min(min(iq.x,1.-iq.x),min(iq.y,1.-iq.y)));
+      float blind=step(.55,h3)*step(1.-h2*.65,iq.y)*(.55+.25*step(.5,fract(iq.y*7.)));
+      float room=(.8+.34*iq.y)*(1.-.22*step(.7,h2)*step(abs(iq.x-.3-.4*h3),.13)*step(iq.y,.55));
+      float pane=on*(abs(vN.x)>.5?.82:1.)*mix(1.,room*(1.-blind*.5*nb)*(1.-.62*bar*nb)*(1.-.4*rim*nb)*1.12,nr);
+      float dark=lum*(.5+nr*(.35*step(abs(iq.x-iq.y*.6-.2),.09)+.3*rim));
+      lum=mix(lum,lit>.5?pane:dark,win);glow=max(glow,lit*win);
     }
+    float px=max(fw.x,fw.y);lum*=1.-.35*(1.-smoothstep(0.,.35,half_.y-c.y))*(1.-smoothstep(.05,.2,px));      // 처마 밑 그늘
     float sw=mod(uT*1.7+vD.x*40.,vS.y+5.)-2.;lum+=cat*(.1+.3*max(hot,hov))*(1.-smoothstep(0.,.14,abs(vL.y-sw)));
+  }
+  if(kind<.5&&vN.y>.5){                                  // 옥상: 난간 안쪽 선, 바닥 판, 환풍구
+    float px=max(fw.x,fw.y),nr=1.-smoothstep(.04,.14,px),in_=min(ed.x,ed.y);vec2 g=abs(fract(c/.5)-.5)*.5;
+    lum*=1.-nr*(.35*(1.-smoothstep(.012,.012+px,abs(in_-.16)))+.16*(1.-smoothstep(.01,.01+px,min(g.x,g.y))));
+    vec2 vc=floor(c/.5),vf=abs(fract(c/.5)-.5);float vent=step(.8,hash(vc+floor(vD.x*500.)))*step(.3,in_)*step(max(vf.x,vf.y),.3);
+    lum*=1.+nr*vent*(.35-.7*step(.5,fract(c.y/.07)));
   }
   if(kind>4.5&&abs(vN.y)<.5){glow=1.;
     float act=.12+.3*max(hot,hov);vec2 p=vec2(c.x,c.y)+half_;
@@ -329,10 +369,11 @@ void main(){float y=v.y-uHz;float below=step(y,0.),dn=-y;y=max(y,0.);vec3 c=vec3
 vec2 g=floor(v*vec2(300.,190.));float q=fract(sin(dot(g,vec2(12.99,78.23)))*43758.5);c+=step(.9975,q)*step(.12,y)*.6*(1.-uAlley);
 vec2 q2=vec2((v.x-.5)*uA,v.y-uHz);float gl=exp(-pow(abs(q2.x)*3.4,1.6));vec3 al=mix(vec3(.42,.6,1.),vec3(.95,.3,.85),smoothstep(.0,.55,q2.y))*(.18+.62*gl*exp(-max(q2.y,0.)*1.1));c=mix(c,al,uAlley);o=vec4(c,1.);}`;
 const FP=`#version 300 es
-precision highp float;in vec2 v;uniform sampler2D uS;uniform float uH,uWarp;uniform vec2 uCen;out vec4 o;
+precision highp float;in vec2 v;uniform sampler2D uS;uniform float uH,uWarp,uDot;uniform vec2 uCen;out vec4 o;
 const float B[16]=float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
-void main(){vec4 s=texture(uS,v);if(uWarp>.02){vec2 d=(uCen-v)*uWarp*.2;vec4 a=s;float n=1.;for(int i=1;i<10;i++){float k=float(i)/9.;vec4 q=texture(uS,v+d*k);a=max(a*.93,q*(1.-k*.35));}s=mix(s,a,min(1.,uWarp*1.4)*smoothstep(.05,.45,length(uCen-v)));}ivec2 p=ivec2(gl_FragCoord.xy);float mx=max(s.r,max(s.g,s.b));vec3 u=s.rgb/max(mx,.004);float t=clamp(mx,0.,1.)*4.;float b=floor(t);if(t-b>(B[((int(uH)-1-p.y)&3)*4+(p.x&3)]+.5)/16.)b+=1.;
-int L=int(min(b,4.));vec3 c=L==0?vec3(9,20,26):L==1?vec3(10,20,28)+u*46.:L==2?vec3(6,12,16)+u*142.:L==3?u*255.:mix(u*255.,vec3(255),.68);o=vec4(c/255.,1.);}`;
+vec3 pal(int L,vec3 u){return L==0?vec3(9,20,26):L==1?vec3(10,20,28)+u*46.:L==2?vec3(6,12,16)+u*142.:L==3?u*255.:mix(u*255.,vec3(255),.68);}
+void main(){vec4 s=texture(uS,v);if(uWarp>.02){vec2 d=(uCen-v)*uWarp*.2;vec4 a=s;float n=1.;for(int i=1;i<10;i++){float k=float(i)/9.;vec4 q=texture(uS,v+d*k);a=max(a*.93,q*(1.-k*.35));}s=mix(s,a,min(1.,uWarp*1.4)*smoothstep(.05,.45,length(uCen-v)));}ivec2 p=ivec2(gl_FragCoord.xy/uDot);float mx=max(s.r,max(s.g,s.b));vec3 u=s.rgb/max(mx,.004);float t=clamp(mx,0.,1.)*10.;float b=floor(t);if(t-b>(B[((int(uH/uDot)-1-p.y)&3)*4+(p.x&3)]+.5)/16.)b+=1.;
+b=min(b,10.)*.4;int L=int(b);vec3 c=mix(pal(L,u),pal(min(L+1,4),u),fract(b));o=vec4(c/255.,1.);}`;
 
 let gl=null,G=null;const G_CYL=[0,0];
 function initGL(){
@@ -360,9 +401,9 @@ function upload(){
 }
 function sizeGL(){
   cv.width=w;cv.height=h;if(!G)return;
-  gl.bindTexture(gl.TEXTURE_2D,G.tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w*SS,h*SS,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  gl.bindTexture(gl.TEXTURE_2D,G.tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,Math.round(w*SS),Math.round(h*SS),0,gl.RGBA,gl.UNSIGNED_BYTE,null);
   [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]].forEach(([k,v])=>gl.texParameteri(gl.TEXTURE_2D,k,v));
-  gl.bindRenderbuffer(gl.RENDERBUFFER,G.dep);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,w*SS,h*SS);
+  gl.bindRenderbuffer(gl.RENDERBUFFER,G.dep);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,Math.round(w*SS),Math.round(h*SS));
   gl.bindFramebuffer(gl.FRAMEBUFFER,G.fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,G.tex,0);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,G.dep);
 }
 let dynBuf=null,turns=null;
@@ -378,7 +419,7 @@ function draw(t){
   if(inAlley){gl.bindBuffer(gl.ARRAY_BUFFER,G.setMoving);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(setDyn.flatMap(f=>f(t))),gl.STREAM_DRAW)}
   const nb=boxes.length,nc=cyls.length,nd=dyn.length;
   gl.bindBuffer(gl.ARRAY_BUFFER,G.moving);gl.bufferData(gl.ARRAY_BUFFER,dynBuf,gl.STREAM_DRAW);      // 통째로 새로 올려야 GPU가 이전 프레임을 기다리지 않는다
-  gl.bindFramebuffer(gl.FRAMEBUFFER,G.fbo);gl.viewport(0,0,w*SS,h*SS);gl.disable(gl.BLEND);gl.disable(gl.DEPTH_TEST);gl.clear(gl.DEPTH_BUFFER_BIT);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,G.fbo);gl.viewport(0,0,Math.round(w*SS),Math.round(h*SS));gl.disable(gl.BLEND);gl.disable(gl.DEPTH_TEST);gl.clear(gl.DEPTH_BUFFER_BIT);
   gl.bindVertexArray(G.empty);gl.useProgram(G.sky.p);const pitch=Math.asin(clamp(-basis.f[1],-1,1));gl.uniform1f(G.sky.u('uAlley'),alley);gl.uniform1f(G.sky.u('uA'),basis.a);gl.uniform1f(G.sky.u('uHz'),(Math.tan(pitch)/tanV+basis.sy+1)/2);gl.drawArrays(gl.TRIANGLES,0,3);
   gl.enable(gl.DEPTH_TEST);
   const some=(buf,from,cnt,first=0,verts=36)=>{offsetInstances(from,buf);gl.drawArraysInstanced(gl.TRIANGLES,first,verts,cnt)};
@@ -389,7 +430,7 @@ function draw(t){
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);use(G.ground);gl.bindVertexArray(G.empty);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.disable(gl.BLEND);
   city3(1);
 if(beams.length&&inCity){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);gl.depthMask(false);setup(1);some(G.moving,nd,beams.length);gl.depthMask(true);gl.disable(gl.BLEND)}
-  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);gl.disable(gl.DEPTH_TEST);gl.useProgram(G.post.p);gl.uniform1f(G.post.u('uH'),h);gl.uniform1f(G.post.u('uWarp'),warp);gl.uniform2f(G.post.u('uCen'),(basis.sx+1)/2,(basis.sy*(sel||ride<1?1:.2)+1)/2);gl.bindTexture(gl.TEXTURE_2D,G.tex);gl.bindVertexArray(G.empty);gl.drawArrays(gl.TRIANGLES,0,3);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);gl.disable(gl.DEPTH_TEST);gl.useProgram(G.post.p);gl.uniform1f(G.post.u('uH'),h);gl.uniform1f(G.post.u('uDot'),PX<1?2:1);gl.uniform1f(G.post.u('uWarp'),warp);gl.uniform2f(G.post.u('uCen'),(basis.sx+1)/2,(basis.sy*(sel||ride<1?1:.2)+1)/2);gl.bindTexture(gl.TEXTURE_2D,G.tex);gl.bindVertexArray(G.empty);gl.drawArrays(gl.TRIANGLES,0,3);
 }
 cv.addEventListener('webglcontextlost',e=>{e.preventDefault();G=null});
 cv.addEventListener('webglcontextrestored',()=>{initGL();upload();sizeGL()});
@@ -398,10 +439,10 @@ cv.addEventListener('webglcontextrestored',()=>{initGL();upload();sizeGL()});
 const copy=city.querySelector('.hero-copy');
 let raf=0,last=0,slow=16,waited=0,clock=0,visible=true;
 function frame(now){
-  raf=requestAnimationFrame(frame);if(SS>1&&ride===1&&last){slow=mix(slow,now-last,.04);if(slow>40){SS=1;sizeGL()}}   // 느린 기기에서는 안티앨리어싱을 끈다
+  raf=requestAnimationFrame(frame);if((SS>1||PX<2)&&ride===1&&last){slow=mix(slow,Math.min(200,now-last),.04);if(slow>40){slow=16;if(SS>1)SS=1;else{PX*=2;w=Math.ceil(W/PX);h=Math.ceil(H/PX);cv.width=w;cv.height=h}sizeGL()}}   // 느린 기기에서는 안티앨리어싱을 끄고, 그래도 느리면 도트를 키운다
   const gap=Math.max(0,(now-last)/1000||0),dt=Math.min(.05,gap);last=now;if(!reduce)clock+=dt;
   if(!ride&&!flying&&(waited+=Math.min(.25,gap))>=3)enter();      // 누르지 않아도 3초 뒤에 들어간다 (화면에 보이는 동안만 센다)
-  if(rise<1&&ride>.36)rise=Math.min(1,rise+dt/2.8);
+  if(rise<1&&ride>.36)rise=Math.min(1,rise+dt/(land||!flying?1.8:3.2/SPEED));
   stepCamera(clock,dt);if(copy&&!reduce)copy.style.transform=`translate3d(${(cam.mx*-26).toFixed(1)}px,${(cam.my*-14+lift*-60).toFixed(1)}px,0)`;if(G)draw(clock);place();
 }
 function run(){const on=visible&&!document.hidden;if(on&&!raf){last=performance.now();raf=requestAnimationFrame(frame)}else if(!on&&raf){cancelAnimationFrame(raf);raf=0}}
@@ -425,7 +466,7 @@ ALERTS.forEach(a=>{if(!CATS.find(k=>k.id===a.cat)?.posts.length)return;const el=
 function place(){
   const show=Math.min(clamp((rise-.6)/.35,0,1),clamp((ride-.82)/.18,0,1));
   signsEl.style.opacity=alertsEl.style.opacity=show;signsEl.style.visibility=alertsEl.style.visibility=show>.05?'':'hidden';
-  if(copy)copy.style.setProperty('--ride',ride===0?1:Math.max(1-ride*7,clamp((ride-.72)/.25,0,1)));
+  if(copy)copy.style.setProperty('--ride',ride===0?1:Math.max(1-ride*7,clamp((ride-.84)/.16,0,1)));city.classList.toggle('flying',ride>0&&ride<.9);
   CATS.forEach(c=>{const p=project(c.cx,c.tip*riseOf(c)+.25,c.cz),k=clamp(basis.dist/p[2],.82,1.18);   // 가까운 간판일수록 크게
     const half=c.sw*k/2,sx=sel?p[0]:clamp(p[0],half+6,W-half-6);
     c.sign.style.transform=`translate(${sx}px,${p[1]}px) translate(-50%,-100%) scale(${k.toFixed(3)})`;c.sign.style.zIndex=Math.round(1000-p[2]*5);
@@ -449,7 +490,7 @@ city.addEventListener('pointermove',e=>{[mouse.x,mouse.y]=at(e);mouse.in=e.point
 const endDrag=()=>{drag=null;city.style.cursor='';setTimeout(()=>dragged=false)};   // 끌기 직후의 클릭만 무시한다
 addEventListener('pointerup',endDrag);addEventListener('pointercancel',endDrag);
 city.addEventListener('pointerleave',()=>{mouse.in=false;hover=null});
-city.addEventListener('click',e=>{if(dragged||e.target.closest(UI+',.sign,.alert'))return;if(ride<1){enter();return}const c=pick(...at(e));if(c)open(c);else if(sel)close()});
+city.addEventListener('click',e=>{if(dragged||e.target.closest(UI+',.sign,.alert'))return;if(ride<1){if(flying)skip=true;else enter();return}const c=pick(...at(e));if(c)open(c);else if(sel)close()});
 if(!reduce)addEventListener('scroll',()=>{lift=clamp(scrollY/(H||1),0,1)},{passive:true});   // 아래로 내리면 도시를 위에서 내려다본다
 
 const pTitle=document.getElementById('pTitle'),pPath=document.getElementById('pPath'),pDesc=document.getElementById('pDesc'),pList=document.getElementById('pList'),pMore=document.getElementById('pMore');
