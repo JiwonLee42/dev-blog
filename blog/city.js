@@ -449,7 +449,21 @@ function run(){const on=visible&&!document.hidden;if(on&&!raf){last=performance.
 new IntersectionObserver(([e])=>{visible=e.isIntersecting;run()}).observe(city);
 document.addEventListener('visibilitychange',run);
 
-function measure(){CATS.forEach(c=>c.sw=c.sign.offsetWidth);ALERTS.forEach(a=>{if(a.el)a.ew=a.el.offsetWidth})}
+// 이름표가 피해야 할 글자들(이름, 소개, 링크, 메뉴, 안내)의 자리. 도시 왼쪽 위를 0으로 잰다
+let still=[];
+function measure(){CATS.forEach(c=>{c.sw=c.sign.offsetWidth;c.sh=c.sign.offsetHeight});ALERTS.forEach(a=>{if(a.el){a.ew=a.el.offsetWidth;a.eh=a.el.offsetHeight}});
+  const o=city.getBoundingClientRect(),add=(q,m)=>q.width&&still.push([q.left-o.left-m,q.top-o.top-m,q.right-o.left+m,q.bottom-o.top+m]);still=[];
+  city.querySelectorAll('.hero-copy h1,.hero-copy p').forEach(el=>{const g=document.createRange();g.selectNodeContents(el);[...g.getClientRects()].forEach(q=>add(q,3))});
+  const n=document.querySelector('.pill,.nav'),h=document.getElementById('hint');if(n){const q=n.getBoundingClientRect(),y=getComputedStyle(n).position==='fixed'?0:o.top;still.push([q.left-o.left-4,q.top-y-4,q.right-o.left+4,q.bottom-y+4])}if(h)add(h.getBoundingClientRect(),3)}
+// 겹치지 않는 가장 가까운 자리를 찾는다. 지금 자리가 괜찮으면 그대로 둬서 떨리지 않는다
+const TRY=[];for(const dy of[0,12,24,36,48,60,76,92,110,-12,-24,-36,-50,-66])for(const dx of[0,18,-18,36,-36,56,-56,80,-80,108,-108,140,-140])TRY.push([dx,dy,Math.abs(dx)+Math.abs(dy)*(dy<0?1.1:.8)]);TRY.sort((a,b)=>a[2]-b[2]);
+function settle(o,box,taken){
+  const free=t=>{const q=[box[0]+t[0],box[1]+t[1],box[2]+t[0],box[3]+t[1]];return q[0]>=2&&q[2]<=W-2&&!taken.some(b=>q[0]<b[2]&&q[2]>b[0]&&q[1]<b[3]&&q[3]>b[1])};
+  let to=TRY[0];
+  if(!sel){const best=TRY.find(free)||TRY[0];to=o.spot&&free(o.spot)&&o.spot[2]<best[2]+22?o.spot:best}
+  o.spot=to;const k=o.off&&!reduce?.16:1;o.off=o.off||[0,0];o.off=[mix(o.off[0],to[0],k),mix(o.off[1],to[1],k)];
+  if(!sel)taken.push([box[0]+to[0],box[1]+to[1],box[2]+to[0],box[3]+to[1]]);return o.off;
+}
 function resize(){
   measure();
   W=city.clientWidth;H=city.clientHeight;w=Math.ceil(W/PX);h=Math.ceil(H/PX);
@@ -467,12 +481,15 @@ function place(){
   const show=Math.min(clamp((rise-.6)/.35,0,1),clamp((ride-.82)/.18,0,1));
   signsEl.style.opacity=alertsEl.style.opacity=show;signsEl.style.visibility=alertsEl.style.visibility=show>.05?'':'hidden';
   if(copy)copy.style.setProperty('--ride',ride===0?1:Math.max(1-ride*7,clamp((ride-.84)/.16,0,1)));city.classList.toggle('flying',ride>0&&ride<.9);
-  CATS.forEach(c=>{const p=project(c.cx,c.tip*riseOf(c)+.25,c.cz),k=clamp(basis.dist/p[2],.82,1.18);   // 가까운 간판일수록 크게
-    const half=c.sw*k/2,sx=sel?p[0]:clamp(p[0],half+6,W-half-6);
-    c.sign.style.transform=`translate(${sx}px,${p[1]}px) translate(-50%,-100%) scale(${k.toFixed(3)})`;c.sign.style.zIndex=Math.round(1000-p[2]*5);
+  const taken=still.slice(),tags=[];
+  CATS.forEach(c=>{const p=project(c.cx,c.tip*riseOf(c)+.25,c.cz),k=clamp(basis.dist/p[2],.82,1.18);tags.push([c,p,k])});   // 가까운 간판일수록 크게
+  tags.sort((a,b)=>a[1][2]-b[1][2]).forEach(([c,p,k])=>{   // 가까운 건물 이름표부터 자리를 잡는다
+    const half=c.sw*k/2,sx=sel?p[0]:clamp(p[0],half+6,W-half-6),[ox,oy]=settle(c,[sx-half+3,p[1]-c.sh*k+3,sx+half+(mobile?-3:9),p[1]-12],taken);
+    c.sign.style.transform=`translate(${sx+ox}px,${p[1]+oy}px) translate(-50%,-100%) scale(${k.toFixed(3)})`;c.sign.style.zIndex=Math.round(1000-p[2]*5);
     c.sign.classList.toggle('hot',hover===c||sel===c);c.sign.classList.toggle('dim',!!sel&&sel!==c)});
   ALERTS.forEach(a=>{if(!a.el)return;const p=project(a.p[0],a.p[1]*riseOf(a.c),a.p[2]),ew=a.ew;let ax=p[0]+12;if(ax+ew>W-8)ax=p[0]-ew-12;
-    a.el.style.transform=`translate(${ax}px,${p[1]}px) translateY(-50%)`;a.el.classList.toggle('dim',!!sel&&sel.id!==a.cat)});
+    const [ox,oy]=settle(a,[ax-2,p[1]-a.eh/2-2,ax+ew+2,p[1]+a.eh/2+2],taken);
+    a.el.style.transform=`translate(${ax+ox}px,${p[1]+oy}px) translateY(-50%)`;a.el.classList.toggle('dim',!!sel&&sel.id!==a.cat)});
 }
 
 /* ---------- interaction ---------- */
@@ -511,4 +528,5 @@ document.querySelectorAll('[data-open]').forEach(a=>a.addEventListener('click',e
 let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(resize,120)});
 try{initGL()}catch(err){console.warn('3D 도시를 그리지 못했어요',err);G=null}
 resize();run();document.fonts?.ready.then(measure);
+if(copy&&window.ResizeObserver)new ResizeObserver(measure).observe(copy);     // 방문자 수가 늦게 나타나도 자리를 다시 잰다
 })();
