@@ -99,13 +99,13 @@ const toScreen=(x,y)=>[(x-cam.x)*cam.z+w/2,(y-cam.y)*cam.z+h/2];
 const toWorld=(x,y)=>[(x-w/2)/cam.z+cam.x,(y-h/2)/cam.z+cam.y];
 
 /* ---------- html overlays ---------- */
-CATS.forEach(c=>{if(!c.posts.length)return;const s=document.createElement('button');s.className='sign';s.type='button';s.dataset.id=c.id;s.innerHTML=`<span>~/${c.slug}</span><b>${c.name}</b><em>${c.posts.length}</em>`;
+CATS.forEach(c=>{const s=document.createElement('button');s.className='sign';s.type='button';s.dataset.id=c.id;s.innerHTML=`<span>~/${c.slug}</span><b>${c.name}</b><em>${c.posts.length}</em>`;
   s.addEventListener('click',e=>{e.stopPropagation();open(c)});s.addEventListener('mouseenter',()=>hover=c);s.addEventListener('mouseleave',()=>hover=null);signsEl.appendChild(s);c.sign=s});
 ALERTS.forEach(a=>{if(!CATS.find(k=>k.id===a.cat)?.posts.length)return;const el=document.createElement('button');el.type='button';el.className='alert';el.innerHTML=`<i></i>${a.label}`;
   el.addEventListener('click',e=>{e.stopPropagation();open(CATS.find(k=>k.id===a.cat))});alertsEl.appendChild(el);a.el=el});
 function place(fx){
   CATS.forEach(c=>{if(!c.sign)return;const tops={mast:26,spire:42,step:20,dish:12,flat:8}[c.top];const p=toScreen(c.x0+fx+c.w/2,c.y0-tops);
-    c.sign.style.transform=`translate(${p[0]*S}px,${p[1]*S}px) translate(-50%,-100%)`;
+    const half=c.sign.offsetWidth/2,sx=Math.min(Math.max(p[0]*S,half+6),W-half-6);c.sign.style.transform=`translate(${sx}px,${p[1]*S}px) translate(-50%,-100%)`;
     c.sign.classList.toggle('hot',hover===c||sel===c);c.sign.classList.toggle('dim',!!sel&&sel!==c)});
   ALERTS.forEach(a=>{if(!a.el)return;const ew=a.el.offsetWidth;let ax=a.sx*S+12;if(ax+ew>W-8)ax=a.sx*S-ew-8;a.el.style.transform=`translate(${ax}px,${a.sy*S-6}px)`;a.el.classList.toggle('dim',!!sel&&sel.id!==a.cat)});
 }
@@ -126,8 +126,8 @@ function open(c){sel=c;
   const z=innerWidth<760?1.25:1.45;const shift=innerWidth<760?0:(w*.2)/z;
   camT={x:c.x0+par*1.4+c.w/2+shift,y:innerWidth<760?c.y0+h*.3:Math.min(h/2,c.y0+c.h*.35+h*.08),z};
   pPath.textContent=`~/city/${c.slug}  ${c.posts.length} posts`;scramble(pTitle,c.name);pDesc.textContent=c.desc;
-  pList.innerHTML=c.posts.slice(0,6).map((p,i)=>`<li style="--i:${i}"><a href="p/${encodeURIComponent(p.id)}/"><time>${p.date}</time><b>${p.title}</b><span>${p.sum}</span></a></li>`).join('');
-  pMore.textContent=c.posts.length>6?`이 구역 글 ${c.posts.length}편 모두 보기`:'이 구역 글만 아래에서 보기';pMore.onclick=e=>{e.preventDefault();close();window.filterFeed&&filterFeed(c.id)};
+  pList.innerHTML=c.posts.length?c.posts.slice(0,6).map((p,i)=>`<li style="--i:${i}"><a href="p/${encodeURIComponent(p.id)}/"><time>${p.date}</time><b>${p.title}</b><span>${p.sum}</span></a></li>`).join(''):`<li class="empty" style="--i:0">아직 글이 없어요. 곧 올라와요.</li>`;
+  pMore.hidden=!c.posts.length;pMore.textContent=c.posts.length>6?`이 구역 글 ${c.posts.length}편 모두 보기`:'이 구역 글만 아래에서 보기';pMore.onclick=e=>{e.preventDefault();close();window.filterFeed&&filterFeed(c.id)};
   panel.classList.add('on');panel.setAttribute('aria-hidden','false');city.classList.add('zoomed');
   setTimeout(()=>document.getElementById('pClose').focus({preventScroll:true}),50)}
 function close(){const last=sel;sel=null;camT={x:w/2,y:h/2,z:1};panel.classList.remove('on');panel.setAttribute('aria-hidden','true');city.classList.remove('zoomed');last&&last.sign.focus({preventScroll:true})}

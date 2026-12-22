@@ -21,7 +21,7 @@ const SRC = path.join(VAULT, '블로그');
 const BLOG = path.join(path.dirname(new URL(import.meta.url).pathname), 'blog');
 const OUT = path.join(BLOG, 'posts');
 const IMG = path.join(OUT, 'img');
-const CATS = ['network', 'cs', 'db', 'spring', 'lang', 'infra', 'trouble', 'interview'];
+const CATS = ['network', 'cs', 'db', 'spring', 'lang', 'infra', 'trouble', 'cert', 'books', 'interview'];
 const CHECK = process.argv.includes('--check');
 const csArg = process.argv.indexOf('--cs');
 const CS_DIR = csArg > 0 ? path.resolve(process.argv[csArg + 1] || '') : null;
@@ -30,7 +30,8 @@ const HAS_VAULT = fs.existsSync(SRC);
 const SITE = 'https://jiwonlee42.github.io/dev-blog/';
 const PAGES = path.join(BLOG, 'p'); // 글별 정적 페이지: p/<slug>/index.html
 const CAT_INFO = { network: ['network', '네트워크'], cs: ['algo', '알고리즘'], db: ['db', '데이터베이스'], spring: ['spring', '스프링'],
-  lang: ['kotlin', 'Kotlin·Java'], infra: ['infra', '인프라'], trouble: ['incident', '트러블슈팅·회고'], interview: ['interview', '면접 질문 정리'] };
+  lang: ['kotlin', 'Kotlin·Java'], infra: ['infra', '인프라'], trouble: ['incident', '트러블슈팅·회고'],
+  cert: ['cert', '자격증 공부'], books: ['books', '책 읽기'], interview: ['interview', '면접 질문 정리'] };
 const postUrl = id => `p/${encodeURIComponent(id)}/`;
 
 const warn = [];
@@ -112,7 +113,7 @@ const kept = [...(HAS_VAULT ? [] : keep('vault')), ...(CS_DIR ? [] : keep('cs'))
 // CS_STUDY 글: 주제 문서는 기본으로 올라가고, publish: false 이면 빠진다
 const CS_SKIP = /^(daily|면접질문)\//;              // 날짜별 기록, 면접 질문(블로그에 따로 있음)
 const CS_FOLDER = [[/^cs\/database\//, 'db'], [/^cs\/network\//, 'network'], [/^cs\//, 'cs'], [/^backend\/infra\//, 'infra'], [/^backend\//, 'spring'],
-  [/^language\//, 'lang'], [/^android\//, 'lang'], [/^infra\//, 'infra'], [/^projects\//, 'trouble']];
+  [/^language\//, 'lang'], [/^android\//, 'lang'], [/^infra\//, 'infra'], [/^projects\//, 'trouble'], [/^cert\//, 'cert'], [/^books\//, 'books']];
 const csSlug = name => name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '');
 const catFrom = v => { if (!v) return null; v = String(v).trim();
   return CATS.find(c => c === v || CAT_INFO[c][0] === v || CAT_INFO[c][1] === v) || null; };

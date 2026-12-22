@@ -103,6 +103,7 @@ kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-r
 .plist time{font-family:var(--mono);font-size:11.5px;color:var(--mute)}
 .plist b{font-weight:600;font-size:17px;letter-spacing:-.015em;color:var(--mint-pale);transition:color .15s}
 .plist span{font-size:14px;color:var(--text);opacity:.7}
+.plist li.empty{padding:14px 10px;border-top:1px solid var(--line);font-size:14px;color:var(--mute)}
 .pmore{margin-top:16px;font-size:14px;color:var(--mint);text-underline-offset:4px}
 
 /* ---------- feed ---------- */
